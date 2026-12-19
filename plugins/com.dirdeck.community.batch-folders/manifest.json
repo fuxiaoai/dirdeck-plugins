@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.batch-folders",
+  "name": "Create Folders from a List",
+  "localizedName": {
+    "zh-Hans": "批量创建文件夹"
+  },
+  "summary": "Paste one name per line or select a CSV or XLSX file. Preview up to 500 folders.",
+  "localizedSummary": {
+    "zh-Hans": "每行粘贴一个名称，或选中 CSV、Excel 表格，预览后一次创建最多 500 个文件夹。"
+  },
+  "author": "DirDeck",
+  "category": "files",
+  "icon": "folder.badge.plus",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "files.read",
+    "files.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "Create Folders from a List…",
+      "localizedTitle": {
+        "zh-Hans": "批量创建文件夹…"
+      },
+      "icon": "folder.badge.plus",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "csv",
+          "xlsx"
+        ],
+        "fileNames": [],
+        "minSelection": 0,
+        "maxSelection": 1
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": [
+    "csv",
+    "xlsx"
+  ]
+}
