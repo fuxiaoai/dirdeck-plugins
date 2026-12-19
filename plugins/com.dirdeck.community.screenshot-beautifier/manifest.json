@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.screenshot-beautifier",
+  "name": "Screenshot Beautifier",
+  "localizedName": {
+    "en": "Screenshot Beautifier",
+    "zh-Hans": "截图美化",
+    "zh-Hant": "截圖美化",
+    "fr": "Embellisseur de captures",
+    "de": "Screenshot-Verschönerer",
+    "es": "Embellecedor de capturas",
+    "it": "Miglioratore screenshot",
+    "pt-BR": "Embelezador de capturas",
+    "ja": "スクリーンショット美化",
+    "ko": "스크린샷 꾸미기"
+  },
+  "version": "1.0.0",
+  "author": "DirDeck",
+  "summary": "Frame screenshots with gradients, rounded corners, shadows, and macOS window chrome.",
+  "localizedSummary": {
+    "en": "Frame screenshots with gradients, rounded corners, shadows, and macOS window chrome.",
+    "zh-Hans": "为截图添加渐变背景、圆角、阴影与 macOS 窗口标题栏。",
+    "zh-Hant": "為截圖加入漸層背景、圓角、陰影與 macOS 視窗標題列。",
+    "fr": "Encadrez vos captures avec des dégradés, coins arrondis, ombres et barre de fenêtre macOS.",
+    "de": "Rahmen Sie Screenshots mit Verläufen, abgerundeten Ecken, Schatten und macOS-Fensterleiste ein.",
+    "es": "Enmarca capturas con degradados, esquinas redondeadas, sombras y barra de ventana macOS.",
+    "it": "Incornicia gli screenshot con sfumature, angoli arrotondati, ombre e barra finestra macOS.",
+    "pt-BR": "Emoldure capturas com gradientes, cantos arredondados, sombras e barra de janela macOS.",
+    "ja": "グラデーション背景、角丸、シャドウ、macOSウィンドウ枠でスクリーンショットを美しく仕上げます。",
+    "ko": "그라데이션 배경, 둥근 모서리, 그림자, macOS 창 프레임으로 스크린샷을 꾸밉니다."
+  },
+  "category": "media",
+  "icon": "sparkles.rectangle.stack",
+  "iconFile": null,
+  "entry": "main.js",
+  "permissions": [
+    "files.read",
+    "files.write",
+    "image.read",
+    "canvas.render",
+    "clipboard.write",
+    "storage"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 60,
+  "settingsSchema": null,
+  "commands": [
+    {
+      "id": "beautify",
+      "title": "Beautify Screenshot…",
+      "localizedTitle": {
+        "en": "Beautify Screenshot…",
+        "zh-Hans": "美化截图…",
+        "zh-Hant": "美化截圖…",
+        "fr": "Embellir la capture…",
+        "de": "Screenshot verschönern…",
+        "es": "Embellecer captura…",
+        "it": "Migliora screenshot…",
+        "pt-BR": "Embelezar captura…",
+        "ja": "スクリーンショットを美化…",
+        "ko": "스크린샷 꾸미기…"
+      },
+      "subtitle": "Add background gradient, padding, shadow, and macOS window frame",
+      "localizedSubtitle": {
+        "en": "Add background gradient, padding, shadow, and macOS window frame",
+        "zh-Hans": "添加渐变背景、留白、阴影与 macOS 窗口框",
+        "zh-Hant": "加入漸層背景、留白、陰影與 macOS 視窗框",
+        "fr": "Ajouter un dégradé, des marges, une ombre et une fenêtre macOS",
+        "de": "Verlaufshintergrund, Abstand, Schatten und macOS-Fensterrahmen hinzufügen",
+        "es": "Añade fondo degradado, margen, sombra y marco de ventana macOS",
+        "it": "Aggiungi sfondo sfumato, margine, ombra e cornice finestra macOS",
+        "pt-BR": "Adicione gradiente, margem, sombra e moldura de janela macOS",
+        "ja": "グラデーション背景・余白・シャドウ・macOSウィンドウ枠を追加",
+        "ko": "그라데이션 배경, 여백, 그림자 및 macOS 창 프레임 추가"
+      },
+      "icon": "sparkles.rectangle.stack",
+      "presentation": "studio",
+      "windowSize": {
+        "width": 980,
+        "height": 680
+      },
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp",
+          "heic",
+          "tiff",
+          "tif"
+        ],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 20
+      }
+    }
+  ]
+}

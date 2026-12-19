@@ -1,0 +1,26 @@
+name: Validate contribution
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - run: /usr/bin/python3 scripts/build_catalog.py --candidate candidate
+      - name: Load entry points without host APIs
+        run: |
+          for script in candidate/plugins/*/main.js; do
+            env -i PATH="$PATH" timeout 4 node --max-old-space-size=64 scripts/check-load.cjs < "$script"
+          done

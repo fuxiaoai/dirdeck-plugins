@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.json-format",
+  "name": "Format JSON",
+  "localizedName": {
+    "zh-Hans": "JSON 格式化"
+  },
+  "summary": "Indent a JSON file and save a separate, readable copy.",
+  "localizedSummary": {
+    "zh-Hans": "将 JSON 文件缩进排版，另存为便于阅读的副本。"
+  },
+  "author": "DirDeck",
+  "category": "dev",
+  "icon": "curlybraces",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "files.read",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "Format JSON…",
+      "localizedTitle": {
+        "zh-Hans": "JSON 格式化…"
+      },
+      "icon": "curlybraces",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "json"
+        ],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 1
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": [
+    "json"
+  ]
+}

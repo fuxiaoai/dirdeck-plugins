@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.image-compare",
+  "name": "Compare Images",
+  "localizedName": {
+    "zh-Hans": "图片对比"
+  },
+  "summary": "Compare two images with a wipe, blend or difference view.",
+  "localizedSummary": {
+    "zh-Hans": "选两张图片，拖动分界线，或切换到叠加和差异视图。"
+  },
+  "author": "DirDeck",
+  "category": "media",
+  "icon": "rectangle.split.2x1",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "image.read"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "Compare Images…",
+      "localizedTitle": {
+        "zh-Hans": "图片对比…"
+      },
+      "icon": "rectangle.split.2x1",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "png",
+          "jpg",
+          "jpeg",
+          "heic",
+          "webp",
+          "tif",
+          "tiff"
+        ],
+        "fileNames": [],
+        "minSelection": 2,
+        "maxSelection": 2
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": [
+    "png",
+    "jpg",
+    "jpeg",
+    "heic",
+    "webp",
+    "tif",
+    "tiff"
+  ]
+}

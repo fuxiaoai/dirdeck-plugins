@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.hash-list",
+  "name": "SHA-256 Checksums",
+  "localizedName": {
+    "zh-Hans": "文件校验清单"
+  },
+  "summary": "Save a SHA-256 checksum list for up to 50 files.",
+  "localizedSummary": {
+    "zh-Hans": "为最多 50 个文件生成 SHA-256 清单，方便核对备份。"
+  },
+  "author": "DirDeck",
+  "category": "dev",
+  "icon": "number",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "hash",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "SHA-256 Checksums…",
+      "localizedTitle": {
+        "zh-Hans": "文件校验清单…"
+      },
+      "icon": "number",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": true,
+        "extensions": [],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 50
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": []
+}

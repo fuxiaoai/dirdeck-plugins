@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.pdf-text",
+  "name": "Extract PDF Text",
+  "localizedName": {
+    "zh-Hans": "PDF 提取文字"
+  },
+  "summary": "Preview and save selectable text from a PDF of up to 200 pages. No OCR.",
+  "localizedSummary": {
+    "zh-Hans": "提取 PDF 中可选中的文字，最多 200 页。扫描件需先做文字识别。"
+  },
+  "author": "DirDeck",
+  "category": "text",
+  "icon": "doc.richtext",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "files.read",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "Extract PDF Text…",
+      "localizedTitle": {
+        "zh-Hans": "PDF 提取文字…"
+      },
+      "icon": "doc.richtext",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "pdf"
+        ],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 1
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": [
+    "pdf"
+  ]
+}

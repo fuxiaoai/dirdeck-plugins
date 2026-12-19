@@ -1,0 +1,49 @@
+name: Publish catalog
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: plugin-catalog
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'fuxiaoai/dirdeck-plugins'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CATALOG_PIN: ${{ vars.CATALOG_PIN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: /usr/bin/python3 -m unittest discover -s scripts/tests
+      - run: /usr/bin/python3 scripts/build_catalog.py
+      - run: /usr/bin/python3 scripts/sign_catalog.py
+        env:
+          SIGNING_KEY: ${{ secrets.DIRDECK_PLUGIN_CATALOG_SIGNING_KEY }}
+      - run: /usr/bin/python3 scripts/publish.py
+        env:
+          SYNC_USER: ${{ secrets.SYNC_USER }}
+          SYNC_DEPLOY_KEY: ${{ secrets.SYNC_DEPLOY_KEY }}
+          SYNC_KNOWN_HOSTS: ${{ secrets.SYNC_KNOWN_HOSTS }}
+          CATALOG_ORIGIN: ${{ secrets.CATALOG_ORIGIN }}
+          AUDIT_ACCESS: ${{ secrets.AUDIT_ACCESS }}
+      - if: vars.PUBLIC_MIRROR == 'enabled'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: dist/pages
+  mirror:
+    needs: publish
+    if: vars.PUBLIC_MIRROR == 'enabled'
+    runs-on: ubuntu-24.04
+    environment: github-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

@@ -1,0 +1,15 @@
+name: Suggest a plugin / 提交插件想法
+description: Share a use case or a public source link. 描述需求或提供公开源码链接。
+title: "[Plugin] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should happen? / 选中什么文件，希望得到什么？
+      description: Use fictional examples only. Please remove personal paths, files and credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Public source, license, permissions and domains / 公开源码、许可、权限与域名
