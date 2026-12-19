@@ -14,7 +14,7 @@
     "ja": "スクリーンショット美化",
     "ko": "스크린샷 꾸미기"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "DirDeck",
   "summary": "Frame screenshots with gradients, rounded corners, shadows, and macOS window chrome.",
   "localizedSummary": {
@@ -31,7 +31,7 @@
   },
   "category": "media",
   "icon": "sparkles.rectangle.stack",
-  "iconFile": null,
+  "iconFile": "icon.png",
   "entry": "main.js",
   "permissions": [
     "files.read",
@@ -96,5 +96,6 @@
         "maxSelection": 20
       }
     }
-  ]
+  ],
+  "previewFile": "preview.png"
 }

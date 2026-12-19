@@ -80,7 +80,7 @@ MACHO_MAGICS = frozenset({
     b"\xbf\xba\xfe\xca",  # FAT_CIGAM_64 (64-bit little-endian)
 })
 
-IGNORED_PACK_FILES = frozenset({".DS_Store", "README.md"})
+IGNORED_PACK_FILES = frozenset({".DS_Store", "README.md", "preview.png"})
 IGNORED_PACK_DIRS = frozenset({"__MACOSX", "tests"})
 
 

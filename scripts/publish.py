@@ -20,7 +20,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def assets(catalog):
     for item in catalog['plugins']:
-        for kind in ('package', 'icon'):
+        for kind in ('package', 'icon', 'preview'):
             if kind + 'Path' in item:
                 yield item[kind+'Path'], item[kind+'Size'], item[kind+'SHA256']
 
@@ -52,7 +52,12 @@ def smoke(origin, data, public, audit=None):
         raise ValueError('HTTPS origin required')
     opener = urllib.request.build_opener(NoRedirect())
     headers = {'X-Catalog-Audit': audit} if audit else {}
+    # Stay below the shared preview IP budget, including large catalogs.
+    next_request = 0.0
     def get(name, size):
+        nonlocal next_request
+        time.sleep(max(0, next_request - time.monotonic()))
+        next_request = time.monotonic() + 0.15
         request = urllib.request.Request(origin + name, headers=headers)
         with opener.open(request, timeout=12) as response:
             if response.status != 200:

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.markdown-tasks",
+  "name": "Collect Open Tasks",
+  "localizedName": {
+    "zh-Hans": "汇总未完成任务"
+  },
+  "summary": "Collect unchecked tasks from up to 30 Markdown files, grouped by source note.",
+  "localizedSummary": {
+    "zh-Hans": "汇总最多 30 份 Markdown 笔记中的未完成任务，按原文件分组。"
+  },
+  "author": "DirDeck",
+  "category": "text",
+  "icon": "checklist",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "files.read",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "Collect Open Tasks…",
+      "localizedTitle": {
+        "zh-Hans": "汇总未完成任务…"
+      },
+      "icon": "checklist",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "md",
+          "markdown"
+        ],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 30
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": [
+    "markdown",
+    "tasks",
+    "todo"
+  ],
+  "iconFile": "icon.png",
+  "previewFile": "preview.png"
+}

@@ -67,6 +67,33 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(PluginValidationError):
             validate_ddplugin_archive(self.temp / 'bad.ddplugin')
 
+    def test_artwork_paths_integrity_privacy_and_bounds(self):
+        from artwork import read_png
+        import struct
+        import zlib
+
+        path = self.plugin / 'preview.png'
+        good = read_png(path, 320)
+        def chunk(kind, raw):
+            return struct.pack('>I', len(raw)) + kind + raw + struct.pack('>I', zlib.crc32(kind + raw))
+
+        for bad in [
+            good[:16], good + b'junk', good[:-3] + b'abc', b'X' * 524289,
+            good[:33] + chunk(b'tEXt', b'Author\x00Test') + good[33:],
+            good[:33] + chunk(b'acTL', bytes(8)) + good[33:],
+            good[:8] + chunk(b'IHDR', struct.pack('>II', 65535, 65535) + good[24:29]) + good[33:],
+            good[:33] + chunk(b'IDAT', zlib.compress(bytes(4_200_000))) + good[-12:]
+        ]:
+            path.write_bytes(bad)
+            with self.assertRaises(ValueError):
+                read_png(path, 320)
+        path.write_bytes(good)
+        original = json.loads(self.manifest.read_bytes())
+        for invalid in ['../preview.png', 'https://example.invalid/test.png', 'icon.png']:
+            self.manifest.write_text(json.dumps(original | dict(previewFile=invalid)))
+            with self.assertRaises(ValueError):
+                entry(self.plugin, self.stage, 'now')
+
     def test_package_exclusions_and_immutability(self):
         before = entry(self.plugin, self.stage, 'now')
         for name in ['tests/case.js', '.data/item', '.DS_Store', 'README.md']:
@@ -75,7 +102,11 @@ class CatalogTests(unittest.TestCase):
             path.write_text('ignored')
         self.assertEqual(before, entry(self.plugin, self.stage, 'now'))
         with zipfile.ZipFile(self.stage / before['packagePath']) as z:
-            self.assertTrue({'main.js','manifest.json'} <= set(z.namelist()))
+            self.assertTrue({'main.js','manifest.json','icon.png'} <= set(z.namelist()))
+            self.assertNotIn('preview.png', z.namelist())
+            for kind in ('icon', 'preview'):
+                self.assertEqual(hashlib.sha256((self.stage / before[kind+'Path']).read_bytes()).hexdigest(),
+                                 before[kind+'SHA256'])
             self.assertFalse(any(n.startswith(('.', 'README', 'tests/')) for n in z.namelist()))
         with (self.plugin / 'main.js').open('a') as script:
             script.write('\n// change\n')
@@ -83,4 +114,5 @@ class CatalogTests(unittest.TestCase):
             check_change(before, entry(self.plugin, self.stage, 'now'))
         with self.assertRaises(ValueError):
             check_change(before, before | dict(version='0.9.0'))
-        check_change(before, before | dict(version='1.0.1'))
+        major = int(before['version'].split('.')[0])
+        check_change(before, before | dict(version=f'{major + 1}.0.0', packageSHA256='0' * 64))

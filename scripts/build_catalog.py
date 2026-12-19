@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from pack_plugin import PLUGIN_ID_RE, SEMVER_RE, pack_plugin, validate_plugin_directory
 from sign_catalog import canonical
+from artwork import read_png
 
 RESERVED = {'com.dirdeck.plugin.screenshot-beautifier', 'com.dirdeck.plugin.ai-context-pack'}
 SOURCE = 'https://github.com/fuxiaoai/dirdeck-plugins/tree/main/plugins/'
@@ -53,7 +54,7 @@ def entry(folder, output, timestamp):
         name = path.relative_to(folder).as_posix()
         if any(part.startswith('.') for part in Path(name).parts) or name.startswith('tests/') or name == 'README.md':
             continue
-        require(re.fullmatch(r'manifest\.json|main\.js|locales/[a-zA-Z0-9-]+\.json|icon\.(?:png|jpe?g|webp)', name),
+        require(re.fullmatch(r'manifest\.json|main\.js|locales/[a-zA-Z0-9-]+\.json|(?:icon|preview)\.png', name),
                 'Package contains an unsupported file')
     js = (folder / 'main.js').read_text(encoding='utf-8')
     require(len(js.encode()) <= 1024 * 1024 and not FORBIDDEN.search(js), 'Unsupported script API or size')
@@ -69,14 +70,21 @@ def entry(folder, output, timestamp):
             'Invalid tags')
     result.update(packagePath='packages/' + archive.name, packageSize=len(data), packageSHA256=sha(data),
                   minAppVersion='2.5', homepageURL=SOURCE + report.plugin_id, updatedAt=timestamp, tags=tags)
-    if icon := manifest.get('iconFile'):
-        require(re.fullmatch(r'icon\.(?:png|jpe?g|webp)', icon), 'Unsupported icon')
-        image = (folder / icon).read_bytes()
+    for kind, minimum in [('icon', 128), ('preview', 320)]:
+        filename = manifest.get(kind + 'File')
+        if filename is None:
+            require(not (folder / (kind + '.png')).exists(), 'Declare ' + kind + 'File in manifest')
+            continue
+        require(filename == kind + '.png', 'Unexpected artwork path')
+        image = read_png(folder / filename, minimum)
         digest = sha(image)
-        path = f'icons/{folder.name}-{digest[:8]}{Path(icon).suffix}'
+        require(digest != result.get('iconSHA256'), 'Provide an example distinct from the icon')
+        path = f"icons/{folder.name}-{digest[:8]}.png"
         (output / 'icons').mkdir(exist_ok=True)
-        (output / path).write_bytes(image)
-        result.update(iconPath=path, iconSHA256=digest, iconSize=len(image))
+        target = output / path
+        require(not target.exists() or target.read_bytes() == image, 'Image filename collision')
+        target.write_bytes(image)
+        result.update({kind + 'Path': path, kind + 'SHA256': digest, kind + 'Size': len(image)})
     return result
 
 
@@ -97,7 +105,7 @@ def build(root, output, sequence, timestamp, baseline=None):
                 check_change(entry(baseline / 'plugins' / folder.name, Path(temp), timestamp), item)
         rows.append(item)
     ids = {r['id'] for r in rows}
-    require(len(rows) <= 500 and sum(x['packageSize'] + x.get('iconSize', 0) for x in rows) <= 128 << 20,
+    require(len(rows) <= 500 and sum(x['packageSize'] + x.get('iconSize', 0) + x.get('previewSize', 0) for x in rows) <= 128 << 20,
             'Catalog budget exceeded')
     featured = json.loads((root / 'registry/featured.json').read_bytes())
     revoked = json.loads((root / 'registry/revoked.json').read_bytes())

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.image-contact-sheet",
+  "name": "Photo Contact Sheet",
+  "localizedName": {
+    "zh-Hans": "照片拼版"
+  },
+  "summary": "Arrange 2–16 photos on one sheet, preview the layout and export a PNG.",
+  "localizedSummary": {
+    "zh-Hans": "选中 2 至 16 张照片，预览自动排版，导出一张 PNG 拼图。"
+  },
+  "author": "DirDeck",
+  "category": "media",
+  "icon": "square.grid.2x2",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "image.read",
+    "canvas.render",
+    "files.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "Photo Contact Sheet…",
+      "localizedTitle": {
+        "zh-Hans": "照片拼版…"
+      },
+      "icon": "square.grid.2x2",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "jpg",
+          "jpeg",
+          "png",
+          "heic",
+          "heif",
+          "webp",
+          "tiff",
+          "tif"
+        ],
+        "fileNames": [],
+        "minSelection": 2,
+        "maxSelection": 16
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": [
+    "photos",
+    "collage",
+    "images",
+    "png"
+  ],
+  "iconFile": "icon.png",
+  "previewFile": "preview.png"
+}

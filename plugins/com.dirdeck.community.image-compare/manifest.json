@@ -13,7 +13,7 @@
   "category": "media",
   "icon": "rectangle.split.2x1",
   "entry": "main.js",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "permissions": [
     "image.read"
   ],
@@ -58,5 +58,7 @@
     "webp",
     "tif",
     "tiff"
-  ]
+  ],
+  "iconFile": "icon.png",
+  "previewFile": "preview.png"
 }

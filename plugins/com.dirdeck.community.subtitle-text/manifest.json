@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.subtitle-text",
+  "name": "Subtitle Transcript",
+  "localizedName": {
+    "zh-Hans": "字幕转文稿"
+  },
+  "summary": "Remove timecodes, cue numbers and duplicate lines from SRT or WebVTT subtitles.",
+  "localizedSummary": {
+    "zh-Hans": "从 SRT 或 VTT 字幕提取文稿，去掉时间码、序号和连续重复行。"
+  },
+  "author": "DirDeck",
+  "category": "text",
+  "icon": "captions.bubble",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "files.read",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "Subtitle Transcript…",
+      "localizedTitle": {
+        "zh-Hans": "字幕转文稿…"
+      },
+      "icon": "captions.bubble",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "srt",
+          "vtt"
+        ],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 1
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": [
+    "subtitles",
+    "srt",
+    "vtt",
+    "transcript"
+  ],
+  "iconFile": "icon.png",
+  "previewFile": "preview.png"
+}

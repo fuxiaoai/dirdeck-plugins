@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.duplicate-finder",
+  "name": "Find Duplicate Files",
+  "localizedName": {
+    "zh-Hans": "查找重复文件"
+  },
+  "summary": "Compare 2–50 selected files by SHA-256. Save a report without moving or deleting anything.",
+  "localizedSummary": {
+    "zh-Hans": "对比 2 至 50 个文件的内容，列出重复文件，可保存报告，不删除原件。"
+  },
+  "author": "DirDeck",
+  "category": "files",
+  "icon": "doc.on.doc",
+  "entry": "main.js",
+  "version": "1.0.0",
+  "permissions": [
+    "hash",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "commands": [
+    {
+      "id": "run",
+      "title": "Find Duplicate Files…",
+      "localizedTitle": {
+        "zh-Hans": "查找重复文件…"
+      },
+      "icon": "doc.on.doc",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": true,
+        "extensions": [],
+        "fileNames": [],
+        "minSelection": 2,
+        "maxSelection": 50
+      },
+      "windowSize": {
+        "width": 840,
+        "height": 560
+      }
+    }
+  ],
+  "tags": [
+    "hash",
+    "duplicates",
+    "sha256"
+  ],
+  "iconFile": "icon.png",
+  "previewFile": "preview.png"
+}

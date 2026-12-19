@@ -13,7 +13,7 @@
   "category": "text",
   "icon": "list.bullet.indent",
   "entry": "main.js",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "permissions": [
     "files.read",
     "files.write",
@@ -50,5 +50,7 @@
   "tags": [
     "md",
     "markdown"
-  ]
+  ],
+  "iconFile": "icon.png",
+  "previewFile": "preview.png"
 }

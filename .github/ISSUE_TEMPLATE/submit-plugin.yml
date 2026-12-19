@@ -13,3 +13,8 @@ body:
     id: source
     attributes:
       label: Public source, license, permissions and domains / 公开源码、许可、权限与域名
+  - type: textarea
+    id: example
+    attributes:
+      label: Sample result or illustration / 效果示例或图片
+      description: Use only fictional, shareable content. Please remove personal data and metadata. 请使用可公开的虚构样例，移除隐私与元数据。
