@@ -1,19 +1,21 @@
 name: Review permissions
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-    branches: [main]
+  workflow_run:
+    workflows: ["Validate contribution"]
+    types: [completed]
 permissions:
   contents: read
   pull-requests: write
+  statuses: write
 jobs:
-  permissions:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - run: python3 scripts/review.py
         env:

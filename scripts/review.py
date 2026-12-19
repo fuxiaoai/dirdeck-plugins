@@ -7,8 +7,10 @@ import subprocess
 
 repo = os.environ['GITHUB_REPOSITORY']
 event = json.load(open(os.environ['GITHUB_EVENT_PATH']))
-pr = event['pull_request']
-number = int(pr['number'])
+run = event['workflow_run']
+sha = run['head_sha']
+if not re.fullmatch('[0-9a-f]{40}', sha) or run['path'] != '.github/workflows/validate-pr.yml':
+    raise SystemExit('Unexpected validation run')
 
 
 def api(path):
@@ -36,6 +38,14 @@ def values(m, key):
     return set(data)
 
 
+matches = [p for p in api(f'commits/{sha}/pulls') if p['state'] == 'open' and p['head']['sha'] == sha
+           and p['base']['repo']['full_name'] == repo and p['base']['ref'] == 'main']
+if len(matches) != 1:
+    raise SystemExit('Expected a single current pull request')
+number = int(matches[0]['number'])
+pr = api(f'pulls/{number}')
+if pr['head']['sha'] != sha:
+    raise SystemExit('Contribution changed during review')
 files = api(f'pulls/{number}/files?per_page=100')
 if len(files) != pr['changed_files']:
     raise SystemExit('Please split this change into smaller reviews')
@@ -58,3 +68,6 @@ body = '\n'.join(lines)
 if len(body) > 25000:
     raise SystemExit('Review too large')
 subprocess.run(['gh', 'api', f'repos/{repo}/issues/{number}/comments', '-f', 'body=' + body, '--silent'], check=True)
+
+subprocess.run(['gh', 'api', f'repos/{repo}/statuses/{sha}', '-f', 'state=success', '-f',
+                'context=permissions', '-f', 'description=Permission and domain changes listed', '--silent'], check=True)
