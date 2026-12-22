@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.folder-tree",
+  "name": "Folder Tree & List",
+  "localizedName": {
+    "en": "Folder Tree & List",
+    "zh-Hans": "目录结构与清单",
+    "zh-Hant": "目錄結構與清單",
+    "fr": "Arborescence & Liste",
+    "de": "Ordnerbaum & Liste",
+    "es": "Árbol y lista de carpetas",
+    "it": "Albero cartelle e lista",
+    "pt-BR": "Árvore e lista de pastas",
+    "ja": "フォルダツリーと一覧",
+    "ko": "폴더 트리 및 목록"
+  },
+  "version": "1.0.0",
+  "author": "DirDeck",
+  "summary": "Export a folder tree, delivery manifest with sizes, or clean file paths for sharing and AI.",
+  "localizedSummary": {
+    "en": "Export a folder tree, delivery manifest with sizes, or clean file paths for sharing and AI.",
+    "zh-Hans": "导出清晰的目录树与带体积汇总的交付清单，也能一键批量复制文件名与路径。",
+    "zh-Hant": "匯出清晰的目錄樹與帶體積彙總的交付清單，也能一鍵批次複製檔名與路徑。",
+    "fr": "Exportez une arborescence, un inventaire avec tailles ou une liste propre de chemins.",
+    "de": "Exportieren Sie Ordnerbaum, Dateiliste mit Größen oder saubere Pfade zum Teilen.",
+    "es": "Exporta un árbol de carpetas, inventario con tamaños o rutas limpias para compartir.",
+    "it": "Esporta struttura ad albero, elenco file con dimensioni o percorsi pronti da copiare.",
+    "pt-BR": "Exporte árvore de pastas, lista de entrega com tamanhos ou caminhos limpos.",
+    "ja": "フォルダツリー、サイズ付き納品リスト、パス一覧をワンクリックで作成します。",
+    "ko": "폴더 트리, 용량 포함 파일 목록, 깔끔한 경로 리스트를 한 번에 내보냅니다."
+  },
+  "category": "files",
+  "icon": "list.bullet.indent",
+  "iconFile": "icon.png",
+  "previewFile": "preview.png",
+  "entry": "main.js",
+  "permissions": [
+    "files.read",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 30,
+  "tags": [
+    "tree",
+    "manifest",
+    "paths",
+    "list",
+    "inventory",
+    "csv",
+    "目录树",
+    "清单",
+    "路径",
+    "交付"
+  ],
+  "commands": [
+    {
+      "id": "export",
+      "title": "Folder Tree & File List…",
+      "localizedTitle": {
+        "en": "Folder Tree & File List…",
+        "zh-Hans": "导出目录树与清单…",
+        "zh-Hant": "匯出目錄樹與清單…",
+        "fr": "Arborescence et liste…",
+        "de": "Ordnerbaum & Liste…",
+        "es": "Árbol y lista de archivos…",
+        "it": "Albero e lista file…",
+        "pt-BR": "Árvore e lista de arquivos…",
+        "ja": "ツリーと一覧を出力…",
+        "ko": "폴더 트리 및 목록 내보내기…"
+      },
+      "subtitle": "Generate a visual tree, delivery manifest, or clean path list",
+      "localizedSubtitle": {
+        "en": "Generate a visual tree, delivery manifest, or clean path list",
+        "zh-Hans": "生成树状目录、交付清单表或批量路径列表",
+        "zh-Hant": "產生樹狀目錄、交付清單表或批次路徑列表",
+        "fr": "Générer une arborescence, un inventaire ou des chemins",
+        "de": "Ordnerbaum, Inventarliste oder Pfadliste erzeugen",
+        "es": "Genera árbol visual, inventario o lista de rutas",
+        "it": "Genera struttura ad albero, inventario o percorsi",
+        "pt-BR": "Gere árvore, lista de entrega ou caminhos",
+        "ja": "ツリー図・納品表・パス一覧を生成",
+        "ko": "트리 구조, 납품 목록, 경로 리스트 생성"
+      },
+      "icon": "list.bullet.indent",
+      "presentation": "studio",
+      "windowSize": {
+        "width": 960,
+        "height": 640
+      },
+      "match": {
+        "target": "any",
+        "anyFile": true,
+        "extensions": [],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 500
+      }
+    }
+  ]
+}

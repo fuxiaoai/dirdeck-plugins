@@ -1,7 +1,9 @@
-# Compare Images · 图片对比
+# Image Compare · 图片对比
 
-Compare two images with a wipe, blend or difference view.
+Compare two images with a wipe slider or blend view alongside resolution and size deltas.
 
-选两张图片，拖动分界线，或切换到叠加和差异视图。
+卷帘或叠加对比两张图的清晰度与体积变化，压缩前后或相似照片一眼选留。
 
-Select png, jpg, jpeg, heic, webp, tif, tiff in File Toolbox.
+- **Plugin ID**: `com.dirdeck.community.image-compare`
+- **Version**: `1.2.0`
+- **Permissions**: image.read, clipboard.write

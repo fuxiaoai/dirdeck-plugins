@@ -1,0 +1,19 @@
+{
+  "title": "图片对比",
+  "section.controls": "对比选项",
+  "section.specs": "参数对照",
+  "field.swapOrder": "互换左右图（A ↔ B）",
+  "field.viewMode": "对比视图",
+  "mode.curtain": "卷帘分界",
+  "mode.opacity": "透明度叠加",
+  "mode.sideBySide": "左右并排",
+  "mode.difference": "像素差异",
+  "note.sameRes": "分辨率完全一致",
+  "note.diffRes": "两张图分辨率不同",
+  "badge.delta": "体积变化",
+  "delta.same": "体积相同",
+  "summary.deltaPrefix": "体积变化：",
+  "action.copy": "复制对比参数",
+  "status.copied": "已复制两张图的对比参数。",
+  "error.needTwo": "请恰好选中两张图片进行对比。"
+}

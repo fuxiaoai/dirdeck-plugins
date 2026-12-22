@@ -1,0 +1,19 @@
+{
+  "title": "Comparateur d'images",
+  "section.controls": "Options",
+  "section.specs": "Détails",
+  "field.swapOrder": "Inverser A ↔ B",
+  "field.viewMode": "Mode d'affichage",
+  "mode.curtain": "Volet",
+  "mode.opacity": "Opacité",
+  "mode.sideBySide": "Côte à côte",
+  "mode.difference": "Différence",
+  "note.sameRes": "Dimensions identiques",
+  "note.diffRes": "Dimensions différentes",
+  "badge.delta": "Taille Δ",
+  "delta.same": "Même taille",
+  "summary.deltaPrefix": "Écart de taille : ",
+  "action.copy": "Copier le résumé",
+  "status.copied": "Détails copiés.",
+  "error.needTwo": "Sélectionnez exactement deux images."
+}

@@ -1,0 +1,19 @@
+{
+  "title": "圖片對比",
+  "section.controls": "對比選項",
+  "section.specs": "參數對照",
+  "field.swapOrder": "互換左右圖（A ↔ B）",
+  "field.viewMode": "對比檢視",
+  "mode.curtain": "捲簾分界",
+  "mode.opacity": "透明度疊加",
+  "mode.sideBySide": "左右並排",
+  "mode.difference": "像素差異",
+  "note.sameRes": "解析度完全一致",
+  "note.diffRes": "兩張圖解析度不同",
+  "badge.delta": "體積變化",
+  "delta.same": "體積相同",
+  "summary.deltaPrefix": "體積變化：",
+  "action.copy": "複製對比參數",
+  "status.copied": "已複製兩張圖的對比參數。",
+  "error.needTwo": "請恰好選中兩張圖片進行對比。"
+}

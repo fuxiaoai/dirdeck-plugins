@@ -1,0 +1,19 @@
+{
+  "title": "Image Compare",
+  "section.controls": "Compare Options",
+  "section.specs": "Image Details",
+  "field.swapOrder": "Swap Images (A ↔ B)",
+  "field.viewMode": "Default View",
+  "mode.curtain": "Split Curtain",
+  "mode.opacity": "Opacity Blend",
+  "mode.sideBySide": "Side by Side",
+  "mode.difference": "Pixel Difference",
+  "note.sameRes": "Matching Dimensions",
+  "note.diffRes": "Different Dimensions",
+  "badge.delta": "Size Δ",
+  "delta.same": "Same Size",
+  "summary.deltaPrefix": "Size change: ",
+  "action.copy": "Copy Comparison",
+  "status.copied": "Copied image comparison details.",
+  "error.needTwo": "Select exactly two images to compare."
+}

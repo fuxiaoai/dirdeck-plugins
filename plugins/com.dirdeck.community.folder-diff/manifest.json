@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.folder-diff",
+  "name": "Folder Diff",
+  "localizedName": {
+    "en": "Folder Diff",
+    "zh-Hans": "文件夹差异对比",
+    "zh-Hant": "資料夾差異對比",
+    "fr": "Comparateur de dossiers",
+    "de": "Ordnervergleich",
+    "es": "Comparar carpetas",
+    "it": "Confronto cartelle",
+    "pt-BR": "Comparar pastas",
+    "ja": "フォルダ差分比較",
+    "ko": "폴더 차이 비교"
+  },
+  "version": "1.0.0",
+  "author": "DirDeck",
+  "summary": "Compare two folders to spot missing, extra, or changed files without touching originals.",
+  "localizedSummary": {
+    "en": "Compare two folders to spot missing, extra, or changed files without touching originals.",
+    "zh-Hans": "比对两个文件夹，秒查漏拷、多出与被改动的文件，安全只读不覆盖。",
+    "zh-Hant": "比對兩個資料夾，秒查漏拷、多出與被改動的檔案，安全唯讀不覆蓋。",
+    "fr": "Comparez deux dossiers pour repérer les fichiers manquants ou modifiés sans rien altérer.",
+    "de": "Vergleichen Sie zwei Ordner, um fehlende oder geänderte Dateien sicher zu erkennen.",
+    "es": "Compara dos carpetas para detectar archivos faltantes o modificados sin alterar originales.",
+    "it": "Confronta due cartelle per trovare file mancanti o modificati in sola lettura.",
+    "pt-BR": "Compare duas pastas para achar arquivos ausentes ou alterados sem modificar originais.",
+    "ja": "2つのフォルダを比較し、不足・追加・変更ファイルを安全に検出します。",
+    "ko": "두 폴더를 비교해 누락되거나 변경된 파일을 원본 손상 없이 빠르게 찾습니다."
+  },
+  "category": "files",
+  "icon": "folder.badge.questionmark",
+  "iconFile": "icon.png",
+  "previewFile": "preview.png",
+  "entry": "main.js",
+  "permissions": [
+    "files.read",
+    "files.write",
+    "hash",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 60,
+  "tags": [
+    "folder",
+    "diff",
+    "compare",
+    "backup",
+    "sync",
+    "sha256",
+    "文件夹",
+    "对比",
+    "差异",
+    "备份"
+  ],
+  "commands": [
+    {
+      "id": "compare",
+      "title": "Compare Two Folders…",
+      "localizedTitle": {
+        "en": "Compare Two Folders…",
+        "zh-Hans": "对比两个文件夹…",
+        "zh-Hant": "對比兩個資料夾…",
+        "fr": "Comparer deux dossiers…",
+        "de": "Zwei Ordner vergleichen…",
+        "es": "Comparar dos carpetas…",
+        "it": "Confronta due cartelle…",
+        "pt-BR": "Comparar duas pastas…",
+        "ja": "2つのフォルダを比較…",
+        "ko": "두 폴더 비교…"
+      },
+      "subtitle": "Spot missing, extra, or modified files across two folders",
+      "localizedSubtitle": {
+        "en": "Spot missing, extra, or modified files across two folders",
+        "zh-Hans": "排查两个文件夹的漏拷、多出与改动文件",
+        "zh-Hant": "排查兩個資料夾的漏拷、多出與改動檔案",
+        "fr": "Repérer les fichiers manquants, ajoutés ou modifiés",
+        "de": "Fehlende, zusätzliche oder geänderte Dateien finden",
+        "es": "Detecta archivos faltantes, adicionales o modificados",
+        "it": "Individua file mancanti, aggiunti o modificati",
+        "pt-BR": "Encontre arquivos ausentes, extras ou modificados",
+        "ja": "不足・追加・変更されたファイルを一覧表示",
+        "ko": "누락, 추가, 변경된 파일을 한눈에 확인"
+      },
+      "icon": "folder.badge.questionmark",
+      "presentation": "studio",
+      "windowSize": {
+        "width": 960,
+        "height": 640
+      },
+      "match": {
+        "target": "directories",
+        "anyFile": true,
+        "extensions": [],
+        "fileNames": [],
+        "minSelection": 2,
+        "maxSelection": 2
+      }
+    }
+  ]
+}

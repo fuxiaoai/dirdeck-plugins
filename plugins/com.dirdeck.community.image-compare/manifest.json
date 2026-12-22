@@ -1,33 +1,92 @@
 {
   "schemaVersion": 1,
   "id": "com.dirdeck.community.image-compare",
-  "name": "Compare Images",
+  "name": "Image Compare",
   "localizedName": {
-    "zh-Hans": "图片对比"
+    "en": "Image Compare",
+    "zh-Hans": "图片对比",
+    "zh-Hant": "圖片對比",
+    "fr": "Comparateur d'images",
+    "de": "Bildvergleich",
+    "es": "Comparar imágenes",
+    "it": "Confronto immagini",
+    "pt-BR": "Comparar imagens",
+    "ja": "画像比較",
+    "ko": "이미지 비교"
   },
-  "summary": "Compare two images with a wipe, blend or difference view.",
-  "localizedSummary": {
-    "zh-Hans": "选两张图片，拖动分界线，或切换到叠加和差异视图。"
-  },
+  "version": "1.2.0",
   "author": "DirDeck",
+  "summary": "Compare two images with a wipe slider or blend view alongside resolution and size deltas.",
+  "localizedSummary": {
+    "en": "Compare two images with a wipe slider or blend view alongside resolution and size deltas.",
+    "zh-Hans": "卷帘或叠加对比两张图的清晰度与体积变化，压缩前后或相似照片一眼选留。",
+    "zh-Hant": "捲簾或疊加對比兩張圖的清晰度與體積變化，壓縮前後或相似照片一眼選留。",
+    "fr": "Comparez deux images par volet ou fusion avec leurs dimensions et différence de poids.",
+    "de": "Vergleichen Sie zwei Bilder per Schieberegler samt Auflösung und Größenunterschied.",
+    "es": "Compara dos imágenes con cortina o mezcla junto a su resolución y diferencia de tamaño.",
+    "it": "Confronta due immagini con cursore o sovrapposizione insieme a risoluzione e peso.",
+    "pt-BR": "Compare duas imagens com cortina ou sobreposição junto à resolução e diferença de tamanho.",
+    "ja": "2枚の画像をスライダーや重ね合わせで比較し、解像度と容量差も一目で確認。",
+    "ko": "두 이미지를 슬라이더와 겹치기로 비교하며 해상도와 용량 차이를 한눈에 봅니다."
+  },
   "category": "media",
   "icon": "rectangle.split.2x1",
+  "iconFile": "icon.png",
+  "previewFile": "preview.png",
   "entry": "main.js",
-  "version": "1.1.0",
   "permissions": [
-    "image.read"
+    "image.read",
+    "clipboard.write"
   ],
   "allowedDomains": [],
   "timeoutSeconds": 30,
+  "tags": [
+    "image",
+    "photo",
+    "compare",
+    "diff",
+    "slider",
+    "size",
+    "图片",
+    "对比",
+    "画质",
+    "体积"
+  ],
   "commands": [
     {
       "id": "run",
       "title": "Compare Images…",
       "localizedTitle": {
-        "zh-Hans": "图片对比…"
+        "en": "Compare Images…",
+        "zh-Hans": "图片对比…",
+        "zh-Hant": "圖片對比…",
+        "fr": "Comparer les images…",
+        "de": "Bilder vergleichen…",
+        "es": "Comparar imágenes…",
+        "it": "Confronta immagini…",
+        "pt-BR": "Comparar imagens…",
+        "ja": "画像を比較…",
+        "ko": "이미지 비교…"
+      },
+      "subtitle": "Inspect quality, resolution, and file size differences side by side",
+      "localizedSubtitle": {
+        "en": "Inspect quality, resolution, and file size differences side by side",
+        "zh-Hans": "卷帘透视清晰度并对照分辨率与体积变化",
+        "zh-Hant": "捲簾透視清晰度並對照解析度與體積變化",
+        "fr": "Vérifier netteté, résolution et taille entre deux images",
+        "de": "Qualität, Auflösung und Dateigröße direkt vergleichen",
+        "es": "Inspecciona nitidez, resolución y cambio de peso",
+        "it": "Esamina nitidezza, risoluzione e differenza di peso",
+        "pt-BR": "Inspecione nitidez, resolução e variação de tamanho",
+        "ja": "画質・解像度・ファイルサイズ差を並べて確認",
+        "ko": "화질, 해상도, 파일 용량 차이를 한눈에 비교"
       },
       "icon": "rectangle.split.2x1",
       "presentation": "studio",
+      "windowSize": {
+        "width": 1060,
+        "height": 700
+      },
       "match": {
         "target": "files",
         "anyFile": false,
@@ -36,29 +95,17 @@
           "jpg",
           "jpeg",
           "heic",
+          "heif",
           "webp",
           "tif",
-          "tiff"
+          "tiff",
+          "bmp",
+          "gif"
         ],
         "fileNames": [],
         "minSelection": 2,
         "maxSelection": 2
-      },
-      "windowSize": {
-        "width": 840,
-        "height": 560
       }
     }
-  ],
-  "tags": [
-    "png",
-    "jpg",
-    "jpeg",
-    "heic",
-    "webp",
-    "tif",
-    "tiff"
-  ],
-  "iconFile": "icon.png",
-  "previewFile": "preview.png"
+  ]
 }

@@ -1,55 +1,260 @@
 // Local functional tests for reviewed source only. Never load pull request code with secrets.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {readFileSync} = require('node:fs');
+const crypto = require('node:crypto');
+const {readFileSync, existsSync} = require('node:fs');
 const {join} = require('node:path');
 const vm = require('node:vm');
 
-function prepare(slug, samples, locale='en') {
-  const items = Object.entries(samples).map(([name, text]) => ({
-    path: name, name, stem: name.split('.')[0], size: Buffer.byteLength(text)
-  }));
+function loadPlugin(slug, options = {}) {
+  const dir = join(__dirname, '../../plugins/com.dirdeck.community.' + slug);
+  const locale = options.locale || 'en';
+  const localePath = join(dir, 'locales', locale + '.json');
+  const enPath = join(dir, 'locales', 'en.json');
+  const locMap = existsSync(localePath) ? JSON.parse(readFileSync(localePath, 'utf8')) : {};
+  const enMap = existsSync(enPath) ? JSON.parse(readFileSync(enPath, 'utf8')) : {};
+  const storage = Object.assign({}, options.storage || {});
+  const staged = {};
+  const files = options.files || {};
+  const dirs = options.dirs || {};
+  const docs = options.docs || {};
+  const images = options.images || {};
+
   const dirdeck = {
-    files: {readText: path => samples[path]},
-    hash: {sha256File: path => require('node:crypto').createHash('sha256').update(samples[path]).digest('hex')},
-    checkCancelled() {}
+    t: (key, fallback) => (locMap[key] ?? enMap[key] ?? fallback ?? key),
+    checkCancelled() {},
+    progress() {},
+    log() {},
+    files: {
+      readText: path => {
+        if (!(path in files)) throw new Error('Missing file ' + path);
+        return files[path];
+      },
+      documentText: path => {
+        if (!(path in docs)) throw new Error('Missing doc ' + path);
+        return docs[path];
+      },
+      listDirectory: (path, opts) => {
+        const list = dirs[path] || [];
+        return list.filter(e => {
+          if (opts && opts.includeHidden === false && e.name.startsWith('.')) return false;
+          return true;
+        });
+      },
+      writeStagedText: (rel, text) => {
+        staged[rel] = text;
+        return {stagedPath: '/staging/' + rel, byteSize: Buffer.byteLength(text)};
+      }
+    },
+    hash: {
+      sha256File: path => crypto.createHash('sha256').update(files[path] ?? '').digest('hex'),
+      sha256Text: text => crypto.createHash('sha256').update(text).digest('hex')
+    },
+    image: {
+      info: path => images[path] || {width: 800, height: 600, format: 'png', hasAlpha: false, byteSize: 1024}
+    },
+    storage: {
+      get: k => storage[k],
+      set: (k, v) => { storage[k] = v; },
+      remove: k => { delete storage[k]; }
+    }
   };
-  const context = vm.createContext({dirdeck, items, locale}, {codeGeneration:{strings:false, wasm:false}});
-  const source = readFileSync(join(__dirname, '../../plugins/com.dirdeck.community.'+slug, 'main.js'), 'utf8');
-  const call = '\nglobalThis.dirdeckPlugin.prepare({items,locale}).preview';
-  return vm.runInContext(source + call, context, {timeout:1000});
+
+  const context = vm.createContext({dirdeck}, {codeGeneration: {strings: false, wasm: false}});
+  const source = readFileSync(join(dir, 'main.js'), 'utf8');
+  vm.runInContext(source, context, {timeout: 1500});
+  return {plugin: context.dirdeckPlugin, staged, storage};
 }
 
-test('CSV preserves multiline quoted cells and rejects mismatched columns', () => {
-  const table = prepare('csv-table', {'a.csv':'A,B\r\n1,"left|right,\n""done"""'}).text;
-  assert.match(table, /left\\\|right,<br>"done"/);
-  for (const value of ['A,B\none', 'A,B\none,"two', ',B\n1,2']) {
-    assert.throws(() => prepare('csv-table', {'a.csv':value}), /CSV/);
-  }
+test('folder-diff spots only-A, only-B, size changes, and exact SHA-256 silent edits', () => {
+  const {plugin, staged} = loadPlugin('folder-diff', {
+    dirs: {
+      '/A': [
+        {path: '/A/same.txt', relativePath: 'same.txt', name: 'same.txt', isDirectory: false, size: 4},
+        {path: '/A/silent.txt', relativePath: 'silent.txt', name: 'silent.txt', isDirectory: false, size: 4},
+        {path: '/A/onlyA.txt', relativePath: 'onlyA.txt', name: 'onlyA.txt', isDirectory: false, size: 10}
+      ],
+      '/B': [
+        {path: '/B/same.txt', relativePath: 'same.txt', name: 'same.txt', isDirectory: false, size: 4},
+        {path: '/B/silent.txt', relativePath: 'silent.txt', name: 'silent.txt', isDirectory: false, size: 4},
+        {path: '/B/onlyB.txt', relativePath: 'onlyB.txt', name: 'onlyB.txt', isDirectory: false, size: 20}
+      ]
+    },
+    files: {
+      '/A/same.txt': 'aaaa', '/B/same.txt': 'aaaa',
+      '/A/silent.txt': '1111', '/B/silent.txt': '2222'
+    }
+  });
+  const items = [
+    {path: '/A', name: 'BackupA', isDirectory: true},
+    {path: '/B', name: 'BackupB', isDirectory: true}
+  ];
+  const fast = plugin.prepare({items, locale: 'en'});
+  assert.match(fast.preview.text, /onlyA\.txt/);
+  assert.match(fast.preview.text, /onlyB\.txt/);
+  assert.doesNotMatch(fast.preview.text, /silent\.txt/);
+
+  const exact = plugin.renderPreview({items, locale: 'en', values: {mode: 'exact', filter: 'diff'}});
+  assert.match(exact.preview.text, /silent\.txt/);
+
+  const csvOut = plugin.handleAction({items, locale: 'en', actionId: 'save', values: {mode: 'exact', reportFormat: 'csv'}});
+  assert.equal(csvOut.ok, true);
+  assert(staged['folder-diff.csv'].startsWith('\uFEFF'));
+  assert.match(staged['folder-diff.csv'], /silent\.txt/);
 });
-test('duplicate report uses file contents and leaves unique files out', () => {
-  const value = prepare('duplicate-finder', {'a.md':'A','b.md':'B','c.md':'A'}).text;
-  assert.match(value, /a\.md\nc\.md/);
-  assert.doesNotMatch(value, /b\.md/);
-  assert.equal(prepare('duplicate-finder', {a:'A',b:'B'},'zh-Hans').text, '没有内容相同的文件。');
+
+test('search-inside-files searches text, PDF, and DOCX and supports paths-only output', () => {
+  const {plugin} = loadPlugin('search-inside-files', {
+    dirs: {
+      '/Docs': [
+        {path: '/Docs/Note.md', relativePath: 'Note.md', name: 'Note.md', isDirectory: false, size: 40},
+        {path: '/Docs/Contract.pdf', relativePath: 'Contract.pdf', name: 'Contract.pdf', isDirectory: false, size: 200},
+        {path: '/Docs/Photo.png', relativePath: 'Photo.png', name: 'Photo.png', isDirectory: false, size: 500}
+      ]
+    },
+    files: {'/Docs/Note.md': 'Renewal clause confirmed.\nSecond line.'},
+    docs: {'/Docs/Contract.pdf': 'Section 1\nAutomatic renewal clause applies.\nEnd'}
+  });
+  const items = [{path: '/Docs', name: 'Docs', isDirectory: true}];
+  const prep = plugin.prepare({items, locale: 'en'});
+  assert.equal(prep.preview.kind, 'banner');
+
+  const res = plugin.handleAction({items, locale: 'en', actionId: 'search', values: {query: 'renewal clause', includeOffice: true}});
+  assert.equal(res.ok, true);
+  assert.equal(res.keepOpen, true);
+  assert.match(res.updatedPreview.text, /Contract\.pdf/);
+  assert.match(res.updatedPreview.text, /Note\.md/);
+
+  const pathsOnly = plugin.renderPreview({items, locale: 'en', values: {query: 'renewal clause', includeOffice: true, outputMode: 'paths'}});
+  assert.equal(pathsOnly.preview.text, '/Docs/Contract.pdf\n/Docs/Note.md\n');
 });
-test('task summary omits completed boxes and fenced code', () => {
-  const text = prepare('markdown-tasks', {'work.md':'- [x] Done\n- [ ] Read\n~~~txt\n- [ ] Skip\n~~~\n1. [ ] Edit'}).text;
-  assert.equal(text,'## work.md\n\n- [ ] Read\n- [ ] Edit\n');
+
+test('batch-folders handles multi-column CSV, templates, numbering, sanitization, and saved templates', () => {
+  const {plugin, storage} = loadPlugin('batch-folders', {
+    files: {'/list.csv': '\uFEFFDept,Owner\r\n"Design, Brand",Ava\r\nOps/Admin,Ben\r\nDesign, Brand\r\n'}
+  });
+  const csvItems = [{path: '/list.csv', name: 'list.csv', extension: 'csv', size: 80}];
+  const prep = plugin.prepare({items: csvItems, locale: 'en'});
+  assert.equal(prep.initialValues.sourceMode, 'csv');
+  const created = plugin.handleAction({
+    items: csvItems, locale: 'en', actionId: 'create',
+    values: {sourceMode: 'csv', csvColumn: '0', skipHeader: true, numbering: 'zero', sanitizeInvalid: true}
+  });
+  assert.equal(created.ok, true);
+  assert.deepEqual(Array.from(created.createFolders), ['01_Design, Brand', '02_Ops-Admin', '03_Design']);
+
+  const saved = plugin.handleAction({
+    items: csvItems, locale: 'en', actionId: 'saveTemplate',
+    values: {sourceMode: 'csv', csvColumn: '0', skipHeader: true, numbering: 'none', sanitizeInvalid: true}
+  });
+  assert.equal(saved.ok, true);
+
+  // Save template and verify built-in project template + saved personal template on folder background
+  const bg = loadPlugin('batch-folders', {storage});
+  const bgPrep = bg.plugin.prepare({items: [], locale: 'zh-Hans'});
+  assert(bgPrep.schema.sections[0].fields[0].options.some(o => o.value === 'saved'));
+  const proj = bg.plugin.handleAction({items: [], locale: 'zh-Hans', actionId: 'create', values: {template: 'project'}});
+  assert.equal(proj.createFolders.length, 5);
+  assert.equal(proj.createFolders[0], '01_需求文档');
+  const fromSaved = bg.plugin.handleAction({items: [], locale: 'en', actionId: 'create', values: {template: 'saved'}});
+  assert.deepEqual(Array.from(fromSaved.createFolders), ['Design, Brand', 'Ops-Admin', 'Design']);
+
+  // Strict rejection when sanitizeInvalid is false
+  assert.throws(() => bg.plugin.handleAction({
+    items: [], locale: 'en', actionId: 'create',
+    values: {template: 'custom', names: 'bad/name', sanitizeInvalid: false}
+  }));
 });
-test('subtitle text handles overlapping cues and ignores metadata', () => {
-  const text = prepare('subtitle-text', {'a.vtt':'WEBVTT\n\n00:01.000 --> 00:03.000\n<i>Hello</i>\n\n00:03.000 --> 00:05.000\nHello\nGoodbye'}).text;
-  assert.equal(text,'Hello\nGoodbye');
+
+test('folder-tree renders tree, Excel CSV manifest, and clean paths list', () => {
+  const {plugin, staged} = loadPlugin('folder-tree', {
+    dirs: {
+      '/Work': [
+        {path: '/Work/Sub', relativePath: 'Sub', name: 'Sub', isDirectory: true, size: 0},
+        {path: '/Work/Sub/Spec.pdf', relativePath: 'Sub/Spec.pdf', name: 'Spec.pdf', isDirectory: false, size: 2048},
+        {path: '/Work/Readme.md', relativePath: 'Readme.md', name: 'Readme.md', isDirectory: false, size: 512}
+      ]
+    }
+  });
+  const items = [{path: '/Work', name: 'Work', stem: 'Work', isDirectory: true}];
+  const prep = plugin.prepare({items, locale: 'en'});
+  assert.match(prep.preview.text, /├── Sub\//);
+  assert.match(prep.preview.text, /Spec\.pdf/);
+
+  const paths = plugin.renderPreview({items, locale: 'en', values: {mode: 'paths', pathStyle: 'full'}});
+  assert.equal(paths.preview.text, '/Work/Readme.md\n/Work/Sub/Spec.pdf\n');
+
+  const csv = plugin.handleAction({items, locale: 'en', actionId: 'save', values: {mode: 'manifest', manifestFormat: 'csv'}});
+  assert.equal(csv.ok, true);
+  assert(staged['output-manifest.csv'].startsWith('\uFEFF'));
+  assert.match(staged['output-manifest.csv'], /Spec\.pdf/);
 });
-test('contact sheet bounds all layers and preserves order', () => {
-  for (const n of [2, 7, 16]) {
-    const samples = Object.fromEntries(Array.from({length:n}, (_,i) => [i+'.png','']));
-    const {canvas} = prepare('image-contact-sheet', samples);
-    assert.equal(canvas.layers.length,n);
-    canvas.layers.forEach((layer,i) => {
-      assert.equal(layer.path,i+'.png');
-      assert(layer.x >= 0 && layer.y >= 0);
-      assert(layer.x+layer.width <= canvas.width && layer.y+layer.height <= canvas.height);
-    });
-  }
+
+test('file-diff diffs both plain text and Word/PDF documents and supports swap', () => {
+  const {plugin} = loadPlugin('file-diff', {
+    docs: {
+      '/v1.docx': 'Section 1\nNet 45 days\nFooter',
+      '/v2.docx': 'Section 1\nNet 15 days\nLate fee 1.5%\nFooter'
+    }
+  });
+  const items = [
+    {path: '/v1.docx', name: 'v1.docx', stem: 'v1', extension: 'docx'},
+    {path: '/v2.docx', name: 'v2.docx', stem: 'v2', extension: 'docx'}
+  ];
+  const prep = plugin.prepare({items, locale: 'en'});
+  assert.match(prep.preview.text, /- Net 45 days/);
+  assert.match(prep.preview.text, /\+ Net 15 days/);
+  assert.match(prep.preview.text, /\+ Late fee 1\.5%/);
+
+  const swapped = plugin.renderPreview({items, locale: 'en', values: {swapOrder: true}});
+  assert.match(swapped.preview.text, /\+ Net 45 days/);
+});
+
+test('image-compare exposes size delta, swapOrder, and copyable summary', () => {
+  const {plugin} = loadPlugin('image-compare', {
+    images: {
+      '/orig.png': {width: 1920, height: 1080, format: 'png', hasAlpha: true, byteSize: 4000000},
+      '/opt.webp': {width: 1920, height: 1080, format: 'webp', hasAlpha: true, byteSize: 800000}
+    }
+  });
+  const items = [
+    {path: '/orig.png', name: 'orig.png', extension: 'png', size: 4000000},
+    {path: '/opt.webp', name: 'opt.webp', extension: 'webp', size: 800000}
+  ];
+  const prep = plugin.prepare({items, locale: 'en'});
+  assert.equal(prep.preview.kind, 'imageCompare');
+  assert.equal(prep.preview.beforePath, '/orig.png');
+  assert.match(prep.footerSummary, /-80%/);
+
+  const swapped = plugin.renderPreview({items, locale: 'en', values: {swapOrder: true}});
+  assert.equal(swapped.preview.beforePath, '/opt.webp');
+  assert.match(swapped.footerSummary, /\+400%/);
+});
+
+test('hash-list verifies single official SHA-256 and batch .sha256 manifests', () => {
+  const expectedA = crypto.createHash('sha256').update('hello').digest('hex');
+  const expectedB = crypto.createHash('sha256').update('wrong').digest('hex');
+  const {plugin} = loadPlugin('hash-list', {
+    files: {
+      '/a.dmg': 'hello',
+      '/b.dmg': 'actual-b',
+      '/release.sha256': expectedA + '  a.dmg\n' + expectedB + '  b.dmg\n'
+    }
+  });
+  // Single file match & mismatch
+  const single = [{path: '/a.dmg', name: 'a.dmg', stem: 'a', extension: 'dmg'}];
+  const match = plugin.renderPreview({items: single, locale: 'en', values: {expectedHash: expectedA.toUpperCase()}});
+  assert.equal(match.statusBadges[0].tone, 'success');
+  const mismatch = plugin.renderPreview({items: single, locale: 'en', values: {expectedHash: '0'.repeat(64)}});
+  assert.equal(mismatch.statusBadges[0].tone, 'error');
+
+  // Batch verify mode
+  const batch = [
+    {path: '/release.sha256', name: 'release.sha256', stem: 'release', extension: 'sha256'},
+    {path: '/a.dmg', name: 'a.dmg', stem: 'a', extension: 'dmg'},
+    {path: '/b.dmg', name: 'b.dmg', stem: 'b', extension: 'dmg'}
+  ];
+  const batchRes = plugin.prepare({items: batch, locale: 'en'});
+  assert.match(batchRes.preview.text, /\[PASS\]  a\.dmg/);
+  assert.match(batchRes.preview.text, /\[FAIL\]  b\.dmg/);
 });

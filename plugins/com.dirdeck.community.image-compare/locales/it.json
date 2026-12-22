@@ -1,0 +1,19 @@
+{
+  "title": "Confronto immagini",
+  "section.controls": "Opzioni",
+  "section.specs": "Dettagli",
+  "field.swapOrder": "Scambia (A ↔ B)",
+  "field.viewMode": "Modalità vista",
+  "mode.curtain": "Sipario",
+  "mode.opacity": "Opacità",
+  "mode.sideBySide": "Affiancate",
+  "mode.difference": "Differenza",
+  "note.sameRes": "Stessa risoluzione",
+  "note.diffRes": "Risoluzioni diverse",
+  "badge.delta": "Peso Δ",
+  "delta.same": "Stesso peso",
+  "summary.deltaPrefix": "Differenza peso: ",
+  "action.copy": "Copia riepilogo",
+  "status.copied": "Dettagli copiati.",
+  "error.needTwo": "Seleziona esattamente due immagini."
+}
