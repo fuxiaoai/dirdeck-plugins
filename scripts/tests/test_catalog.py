@@ -116,3 +116,41 @@ class CatalogTests(unittest.TestCase):
             check_change(before, before | dict(version='0.9.0'))
         major = int(before['version'].split('.')[0])
         check_change(before, before | dict(version=f'{major + 1}.0.0', packageSHA256='0' * 64))
+
+    def test_menu_svg_icon_validation_and_packaging(self):
+        from artwork import validate_svg
+
+        # All curated plugins ship a valid menu-icon.svg and pack it into .ddplugin
+        plugins_root = ROOT / 'plugins'
+        plugin_dirs = sorted(p for p in plugins_root.iterdir() if p.is_dir() and not p.name.startswith('.'))
+        self.assertEqual(len(plugin_dirs), 8)
+        for pdir in plugin_dirs:
+            svg_path = pdir / 'menu-icon.svg'
+            self.assertTrue(svg_path.is_file(), f'Missing menu-icon.svg in {pdir.name}')
+            validate_svg(svg_path.read_bytes())
+            manifest = json.loads((pdir / 'manifest.json').read_bytes())
+            self.assertEqual(manifest.get('menuIconFile'), 'menu-icon.svg')
+
+        # Packed archive includes menu-icon.svg
+        packed = entry(self.plugin, self.stage, 'now')
+        with zipfile.ZipFile(self.stage / packed['packagePath']) as z:
+            self.assertIn('menu-icon.svg', z.namelist())
+
+        # Reject unsafe SVG payloads
+        bad_svgs = [
+            b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><circle cx="10" cy="10" r="5"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>',
+            b'<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="5"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" onload="x()"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0" fill="url(#x)"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 nan nan"><circle cx="10" cy="10" r="5"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="2"/></svg></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg">' + b' ' * 33000 + b'</svg>',
+        ]
+        bad_path = self.plugin / 'menu-icon.svg'
+        for raw in bad_svgs:
+            with self.assertRaises(ValueError):
+                validate_svg(raw)
+            bad_path.write_bytes(raw)
+            with self.assertRaises((PluginValidationError, ValueError)):
+                entry(self.plugin, self.stage, 'now')

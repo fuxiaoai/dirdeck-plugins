@@ -54,7 +54,7 @@ def entry(folder, output, timestamp):
         name = path.relative_to(folder).as_posix()
         if any(part.startswith('.') for part in Path(name).parts) or name.startswith('tests/') or name == 'README.md':
             continue
-        require(re.fullmatch(r'manifest\.json|main\.js|locales/[a-zA-Z0-9-]+\.json|(?:icon|preview)\.png', name),
+        require(re.fullmatch(r'manifest\.json|main\.js|locales/[a-zA-Z0-9-]+\.json|(?:icon|preview)\.png|menu-icon\.svg|icons/[a-zA-Z0-9._-]+\.svg', name),
                 'Package contains an unsupported file')
     js = (folder / 'main.js').read_text(encoding='utf-8')
     require(len(js.encode()) <= 1024 * 1024 and not FORBIDDEN.search(js), 'Unsupported script API or size')

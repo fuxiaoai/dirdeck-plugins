@@ -14,7 +14,7 @@
     "ja": "フォルダ差分比較",
     "ko": "폴더 차이 비교"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "DirDeck",
   "summary": "Compare two folders to spot missing, extra, or changed files without touching originals.",
   "localizedSummary": {
@@ -98,5 +98,6 @@
         "maxSelection": 2
       }
     }
-  ]
+  ],
+  "menuIconFile": "menu-icon.svg"
 }

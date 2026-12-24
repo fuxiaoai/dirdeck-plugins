@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
+from artwork import validate_svg
+
 SUPPORTED_SCHEMA_VERSION = 1
 MAX_MANIFEST_BYTES = 524_288          # 512 KiB
 MAX_ICON_BYTES = 524_288              # 512 KiB
@@ -306,6 +308,15 @@ def validate_manifest_dict(manifest: Any) -> list[str]:
         else:
             errors.extend(validate_relative_path(icon_file, "manifest.iconFile"))
 
+    menu_icon_file = manifest.get("menuIconFile")
+    if menu_icon_file is not None:
+        if not isinstance(menu_icon_file, str) or not menu_icon_file.strip():
+            errors.append("manifest.menuIconFile must be null or a non-empty relative .svg path")
+        else:
+            errors.extend(validate_relative_path(menu_icon_file, "manifest.menuIconFile"))
+            if not menu_icon_file.lower().endswith(".svg"):
+                errors.append("manifest.menuIconFile must point to a .svg file")
+
     entry = manifest.get("entry", "main.js")
     if not isinstance(entry, str) or not entry.strip():
         errors.append("manifest.entry must be a non-empty relative path to a .js file")
@@ -385,6 +396,15 @@ def validate_manifest_dict(manifest: Any) -> list[str]:
             cicon = cmd.get("icon", "puzzlepiece.extension")
             if not isinstance(cicon, str) or not cicon.strip():
                 errors.append(f"{prefix}.icon must be a non-empty SF Symbol name string")
+
+            cicon_file = cmd.get("iconFile")
+            if cicon_file is not None:
+                if not isinstance(cicon_file, str) or not cicon_file.strip():
+                    errors.append(f"{prefix}.iconFile must be null or a non-empty relative .svg path")
+                else:
+                    errors.extend(validate_relative_path(cicon_file, f"{prefix}.iconFile"))
+                    if not cicon_file.lower().endswith(".svg"):
+                        errors.append(f"{prefix}.iconFile must point to a .svg file")
 
             pres = cmd.get("presentation", "form")
             if pres not in ALLOWED_PRESENTATIONS:
@@ -519,6 +539,27 @@ def _validate_common_contents(
                 errors.append(
                     f"manifest.iconFile ({icon_rel!r}) must have a valid PNG, JPEG, or WebP header"
                 )
+
+    if isinstance(manifest, dict):
+        svg_targets: list[tuple[str, str]] = []
+        menu_svg = manifest.get("menuIconFile")
+        if isinstance(menu_svg, str) and menu_svg.strip() and not validate_relative_path(menu_svg, "manifest.menuIconFile"):
+            svg_targets.append(("manifest.menuIconFile", menu_svg))
+        elif "menu-icon.svg" in files:
+            svg_targets.append(("menu-icon.svg", "menu-icon.svg"))
+        for ci, cmd in enumerate(manifest.get("commands") or []):
+            if isinstance(cmd, dict):
+                cmd_svg = cmd.get("iconFile")
+                if isinstance(cmd_svg, str) and cmd_svg.strip() and not validate_relative_path(cmd_svg, f"manifest.commands[{ci}].iconFile"):
+                    svg_targets.append((f"manifest.commands[{ci}].iconFile", cmd_svg))
+        for label, rel_svg in svg_targets:
+            if rel_svg not in files:
+                errors.append(f"{label} ({rel_svg!r}) not found inside plugin package")
+            else:
+                try:
+                    validate_svg(files[rel_svg])
+                except ValueError as exc:
+                    errors.append(f"{label} ({rel_svg!r}): {exc}")
 
     for rel_path, raw_bytes in sorted(files.items()):
         parts = rel_path.split("/")

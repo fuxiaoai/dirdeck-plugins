@@ -38,6 +38,7 @@ function loadPlugin(slug, options = {}) {
         const list = dirs[path] || [];
         return list.filter(e => {
           if (opts && opts.includeHidden === false && e.name.startsWith('.')) return false;
+          if (opts && opts.recursive === false && String(e.relativePath || e.name).includes('/')) return false;
           return true;
         });
       },
@@ -257,4 +258,66 @@ test('hash-list verifies single official SHA-256 and batch .sha256 manifests', (
   const batchRes = plugin.prepare({items: batch, locale: 'en'});
   assert.match(batchRes.preview.text, /\[PASS\]  a\.dmg/);
   assert.match(batchRes.preview.text, /\[FAIL\]  b\.dmg/);
+});
+
+test('image-inventory exports rich specs & EXIF CSV, supports folder recursion, hides GPS by default, and neutralizes CSV formulas', () => {
+  const {plugin, staged} = loadPlugin('image-inventory', {
+    dirs: {
+      '/Shoot': [
+        {path: '/Shoot/=Hero.jpg', relativePath: '=Hero.jpg', name: '=Hero.jpg', extension: 'jpg', isDirectory: false, size: 2048000},
+        {path: '/Shoot/Sub/Banner.png', relativePath: 'Sub/Banner.png', name: 'Banner.png', extension: 'png', isDirectory: false, size: 512000},
+        {path: '/Shoot/Notes.txt', relativePath: 'Notes.txt', name: 'Notes.txt', extension: 'txt', isDirectory: false, size: 120}
+      ]
+    },
+    images: {
+      '/Shoot/=Hero.jpg': {
+        width: 4032, height: 3024, format: 'jpeg', hasAlpha: false, byteSize: 2048000,
+        dpiWidth: 300, dpiHeight: 300, colorModel: 'RGB', colorProfile: 'Display P3', depth: 8, frameCount: 1,
+        cameraMake: 'Apple', cameraModel: 'iPhone 16 Pro', lensModel: '24mm f/1.78',
+        dateTimeOriginal: '2026:12:20 14:30:00', focalLength: 24, fNumber: 1.8, exposureTime: 0.008, iso: 64,
+        hasGPS: true, gpsLatitude: 37.3349, gpsLongitude: -122.009
+      },
+      '/Shoot/Sub/Banner.png': {
+        width: 1920, height: 1080, format: 'png', hasAlpha: true, byteSize: 512000,
+        dpiWidth: 144, dpiHeight: 144, colorModel: 'RGB', colorProfile: 'sRGB', depth: 16, frameCount: 1
+      }
+    }
+  });
+
+  const folderItems = [{path: '/Shoot', name: 'Shoot', stem: 'Shoot', isDirectory: true}];
+  const prep = plugin.prepare({items: folderItems, locale: 'en'});
+  assert.equal(prep.mode, 'studio');
+  // Both root and subfolder images included when includeSubfolders is true
+  assert.match(prep.preview.text, /'=Hero\.jpg/);
+  assert.match(prep.preview.text, /Sub\/Banner\.png/);
+  assert.match(prep.preview.text, /Display P3/);
+  assert.match(prep.preview.text, /iPhone 16 Pro/);
+  assert.match(prep.preview.text, /1\/125s/);
+  assert.doesNotMatch(prep.preview.text, /Notes\.txt/);
+  // Privacy default: GPS columns omitted unless explicitly enabled
+  assert.doesNotMatch(prep.preview.text, /37\.334900/);
+
+  // Disabling includeSubfolders excludes Sub/Banner.png
+  const topOnly = plugin.renderPreview({items: folderItems, locale: 'en', values: {includeSubfolders: false}});
+  assert.match(topOnly.preview.text, /'=Hero\.jpg/);
+  assert.doesNotMatch(topOnly.preview.text, /Sub\/Banner\.png/);
+
+  // Enabling GPS includes uncorrupted numeric negative longitude (no leading apostrophe!)
+  const withGPS = plugin.renderPreview({items: folderItems, locale: 'en', values: {includeGPS: true}});
+  assert.match(withGPS.preview.text, /,37\.334900,-122\.009000\r?\n/);
+  assert.doesNotMatch(withGPS.preview.text, /'-122\.009000/);
+
+  // Export CSV has UTF-8 BOM and formula neutralization
+  const exported = plugin.handleAction({items: folderItems, locale: 'en', actionId: 'save', values: {excelBom: true}});
+  assert.equal(exported.ok, true);
+  assert.equal(exported.outputs[0].targetName, 'Shoot-specs.csv');
+  assert(staged['image-specs.csv'].startsWith('\uFEFF'));
+  assert.match(staged['image-specs.csv'], /'=Hero\.jpg/);
+
+  // Copy Markdown table (including GPS when opted in)
+  const md = plugin.handleAction({items: folderItems, locale: 'en', actionId: 'copyMd', values: {includeGPS: true}});
+  assert.equal(md.ok, true);
+  assert.match(md.copiedText, /\| File \| Format \|/);
+  assert.match(md.copiedText, /4032x3024/);
+  assert.match(md.copiedText, /-122\.009000/);
 });

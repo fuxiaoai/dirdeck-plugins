@@ -32,14 +32,6 @@
     }
   },
   {
-    "id": "com.dirdeck.community.image-inventory",
-    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
-    "localizedReason": {
-      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
-      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
-    }
-  },
-  {
     "id": "com.dirdeck.community.json-format",
     "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
     "localizedReason": {

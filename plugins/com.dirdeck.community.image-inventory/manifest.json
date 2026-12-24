@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.image-inventory",
+  "name": "Image Specs Export",
+  "localizedName": {
+    "en": "Image Specs Export",
+    "zh-Hans": "图片规格批量导出",
+    "zh-Hant": "圖片規格批次匯出",
+    "fr": "Export specs images",
+    "de": "Bilddaten-CSV-Export",
+    "es": "Exportar specs de imagen",
+    "it": "Esporta specifiche immagini",
+    "pt-BR": "Exportar dados de imagens",
+    "ja": "画像仕様CSV一括書き出し",
+    "ko": "이미지 사양 CSV 일괄 내보내기"
+  },
+  "summary": "Export image dimensions, DPI, color profile, EXIF, and file size for selected photos or folders to CSV.",
+  "localizedSummary": {
+    "en": "Export image dimensions, DPI, color profile, EXIF, and file size for selected photos or folders to CSV.",
+    "zh-Hans": "批量导出所选图片或文件夹的尺寸、DPI、色彩配置、EXIF 与体积为 CSV 表格。",
+    "zh-Hant": "批次匯出所選圖片或資料夾的尺寸、DPI、色彩描述檔、EXIF 與大小為 CSV 表格。",
+    "fr": "Exportez dimensions, DPI, profil couleur, EXIF et taille des photos ou dossiers en CSV.",
+    "de": "Exportiert Maße, DPI, Farbprofil, EXIF und Dateigröße für Bilder oder Ordner als CSV.",
+    "es": "Exporta dimensiones, DPI, perfil de color, EXIF y tamaño de fotos o carpetas a CSV.",
+    "it": "Esporta dimensioni, DPI, profilo colore, EXIF e peso di foto o cartelle in CSV.",
+    "pt-BR": "Exporte dimensões, DPI, perfil de cor, EXIF e tamanho de fotos ou pastas em CSV.",
+    "ja": "選択した画像やフォルダの解像度・DPI・カラープロファイル・EXIF・容量をCSV一括書き出し。",
+    "ko": "선택한 이미지나 폴더의 해상도, DPI, 색상 프로필, EXIF, 용량을 CSV로 일괄 내보냅니다."
+  },
+  "author": "DirDeck",
+  "category": "media",
+  "icon": "photo.stack",
+  "iconFile": "icon.png",
+  "previewFile": "preview.png",
+  "menuIconFile": "menu-icon.svg",
+  "entry": "main.js",
+  "version": "1.2.0",
+  "permissions": [
+    "files.read",
+    "image.read",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 60,
+  "commands": [
+    {
+      "id": "export-images",
+      "title": "Export Image Specs to CSV…",
+      "localizedTitle": {
+        "en": "Export Image Specs to CSV…",
+        "zh-Hans": "批量导出图片规格 CSV…",
+        "zh-Hant": "批次匯出圖片規格 CSV…",
+        "fr": "Exporter les specs d’images en CSV…",
+        "de": "Bilddaten als CSV exportieren…",
+        "es": "Exportar specs de imagen a CSV…",
+        "it": "Esporta specifiche immagini in CSV…",
+        "pt-BR": "Exportar dados das imagens em CSV…",
+        "ja": "画像仕様をCSVに書き出し…",
+        "ko": "이미지 사양 CSV로 내보내기…"
+      },
+      "icon": "photo.stack",
+      "presentation": "studio",
+      "match": {
+        "target": "files",
+        "anyFile": false,
+        "extensions": [
+          "png",
+          "jpg",
+          "jpeg",
+          "heic",
+          "heif",
+          "webp",
+          "tif",
+          "tiff",
+          "gif",
+          "bmp"
+        ],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 500
+      },
+      "windowSize": {
+        "width": 940,
+        "height": 620
+      }
+    },
+    {
+      "id": "export-folder-images",
+      "title": "Export Folder Image Specs to CSV…",
+      "localizedTitle": {
+        "en": "Export Folder Image Specs to CSV…",
+        "zh-Hans": "导出文件夹图片规格 CSV…",
+        "zh-Hant": "匯出資料夾圖片規格 CSV…",
+        "fr": "Exporter les specs d’images du dossier…",
+        "de": "Ordner-Bilddaten als CSV exportieren…",
+        "es": "Exportar specs de imágenes de carpeta…",
+        "it": "Esporta specifiche immagini della cartella…",
+        "pt-BR": "Exportar dados de imagens da pasta…",
+        "ja": "フォルダ内画像の仕様をCSV書き出し…",
+        "ko": "폴더 이미지 사양 CSV로 내보내기…"
+      },
+      "icon": "photo.stack",
+      "presentation": "studio",
+      "match": {
+        "target": "directories",
+        "anyFile": true,
+        "extensions": [],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 20
+      },
+      "windowSize": {
+        "width": 940,
+        "height": 620
+      }
+    }
+  ],
+  "tags": [
+    "image",
+    "photo",
+    "csv",
+    "exif",
+    "metadata",
+    "dpi",
+    "specs",
+    "png",
+    "jpg",
+    "heic",
+    "webp"
+  ]
+}

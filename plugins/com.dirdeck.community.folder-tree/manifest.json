@@ -14,7 +14,7 @@
     "ja": "フォルダツリーと一覧",
     "ko": "폴더 트리 및 목록"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "DirDeck",
   "summary": "Export a folder tree, delivery manifest with sizes, or clean file paths for sharing and AI.",
   "localizedSummary": {
@@ -97,5 +97,6 @@
         "maxSelection": 500
       }
     }
-  ]
+  ],
+  "menuIconFile": "menu-icon.svg"
 }
