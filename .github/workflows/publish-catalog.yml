@@ -27,6 +27,7 @@ jobs:
           SIGNING_KEY: ${{ secrets.DIRDECK_PLUGIN_CATALOG_SIGNING_KEY }}
       - run: /usr/bin/python3 scripts/publish.py
         env:
+          SYNC_HOST: ${{ secrets.SYNC_HOST }}
           SYNC_USER: ${{ secrets.SYNC_USER }}
           SYNC_DEPLOY_KEY: ${{ secrets.SYNC_DEPLOY_KEY }}
           SYNC_KNOWN_HOSTS: ${{ secrets.SYNC_KNOWN_HOSTS }}
