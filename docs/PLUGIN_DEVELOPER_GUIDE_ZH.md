@@ -24,12 +24,17 @@
 
 ## 1. 设计理念与架构特点
 
-DirDeck 插件在系统自带的 **JavaScriptCore** 独立后台线程中执行，所有弹窗控件、文本预览、图片对比与画布合成全部由宿主用 **SwiftUI / AppKit / CoreGraphics / CoreImage / CoreText** 原生渲染：
+DirDeck 插件在独立的沙盒进程中使用 **JavaScriptCore** 执行，所有弹窗控件、文本预览、图片对比与画布合成全部由宿主用 **SwiftUI / AppKit / CoreGraphics / CoreImage / CoreText** 原生渲染：
 
 - **无 WebView / 无 HTML 打包负担**：插件只需要返回轻量的 JSON 界面描述，DirDeck 自动渲染符合 macOS 规范的深浅色外观、快捷键（`Escape` 关闭、`⌘Return` 执行主操作）以及 原生滚动和滑块交互。
 - **开箱即写，零编译**：一个完整插件最少只需要 `manifest.json` 和 `main.js` 两个文件（外加可选的 `locales/*.json` 多语言包和 `icon.png` 图标）。
-- **彻底 Dogfooding**：DirDeck 自带的「截图美化」与「AI 上下文打包」就是运行在同一套运行时、同一套声明式 UI 上的纯插件，没有任何特权后门。
 - **最小权限隔离**：插件只能读取用户当次选中的文件或目录，只能先写入临时暂存区（由宿主原子落盘、防覆盖并接入撤回栈），密钥走 macOS 钥匙串，网络请求仅限 `allowedDomains` 白名单内的 HTTPS 域名。
+
+### 下载前预览
+
+DirDeck 默认不预装插件。「发现」中把指针停在插件上，或点按图标，即可查看圆形效果图、简介和权限。这一步不运行插件。建议在 `manifest.json` 加入 `"iconFile": "icon.png"` 与 `"previewFile": "preview.png"`。图标使用 128 至 1024 像素，预览图使用 320 至 1024 像素。两张图都应是正方形静态 8 位 RGB 或 RGBA PNG，每张不超过 512 KiB，移除元数据和交错编码。请使用虚构文件展示实际效果，重要内容居中。安装包包含图标，预览图单独发布。
+
+`renderPreview` 只能读取获准的文件和本地设置、计算结果或返回界面描述。写入、联网、剪贴板和凭据操作请放在用户触发的 `handleAction`。控件标识符必须唯一，表单最多 24 个分区、128 个字段，每个字段最多 256 个选项，底部最多 12 个操作。脚本变更后要重新安装并确认权限。
 
 ---
 

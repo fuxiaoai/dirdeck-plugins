@@ -1,34 +1,93 @@
 {
   "schemaVersion": 1,
   "id": "com.dirdeck.community.batch-folders",
-  "name": "Create Folders from a List",
+  "name": "Batch Folders",
   "localizedName": {
-    "zh-Hans": "批量创建文件夹"
+    "en": "Batch Folders",
+    "zh-Hans": "批量建文件夹",
+    "zh-Hant": "批次建資料夾",
+    "fr": "Dossiers en lot",
+    "de": "Ordner stapelweise",
+    "es": "Carpetas en lote",
+    "it": "Cartelle in serie",
+    "pt-BR": "Pastas em lote",
+    "ja": "フォルダ一括作成",
+    "ko": "폴더 일괄 생성"
   },
-  "summary": "Paste one name per line or select a CSV or XLSX file. Preview up to 500 folders.",
-  "localizedSummary": {
-    "zh-Hans": "每行粘贴一个名称，或选中 CSV、Excel 表格，预览后一次创建最多 500 个文件夹。"
-  },
+  "version": "1.3.0",
   "author": "DirDeck",
+  "summary": "Create up to 500 folders from pasted lists, multi-column CSV/Excel, or saved templates.",
+  "localizedSummary": {
+    "en": "Create up to 500 folders from pasted lists, multi-column CSV/Excel, or saved templates.",
+    "zh-Hans": "粘贴名单、选多列 Excel/CSV 或套用个人模板，预览后一次建好上百个目录。",
+    "zh-Hant": "貼上名單、選多欄 Excel/CSV 或套用個人範本，預覽後一次建好上百個目錄。",
+    "fr": "Créez jusqu'à 500 dossiers depuis une liste, un CSV/Excel ou vos modèles enregistrés.",
+    "de": "Erstellen Sie bis zu 500 Ordner aus Listen, CSV/Excel oder eigenen Vorlagen.",
+    "es": "Crea hasta 500 carpetas desde listas, CSV/Excel multicolumna o plantillas propias.",
+    "it": "Crea fino a 500 cartelle da elenchi, CSV/Excel o modelli personali salvati.",
+    "pt-BR": "Crie até 500 pastas a partir de listas, CSV/Excel ou modelos salvos.",
+    "ja": "リスト、CSV/Excel、保存済みテンプレートから最大500個のフォルダを一括作成。",
+    "ko": "목록, CSV/Excel 또는 저장한 템플릿으로 최대 500개 폴더를 한 번에 생성합니다."
+  },
   "category": "files",
   "icon": "folder.badge.plus",
+  "iconFile": "icon.png",
+  "previewFile": "preview.png",
   "entry": "main.js",
-  "version": "1.0.0",
   "permissions": [
     "files.read",
-    "files.write"
+    "files.write",
+    "storage"
   ],
   "allowedDomains": [],
   "timeoutSeconds": 30,
+  "tags": [
+    "folders",
+    "batch",
+    "csv",
+    "xlsx",
+    "excel",
+    "template",
+    "批量",
+    "文件夹",
+    "新建",
+    "模板"
+  ],
   "commands": [
     {
       "id": "run",
-      "title": "Create Folders from a List…",
+      "title": "Batch Create Folders…",
       "localizedTitle": {
-        "zh-Hans": "批量创建文件夹…"
+        "en": "Batch Create Folders…",
+        "zh-Hans": "批量建文件夹…",
+        "zh-Hant": "批次建資料夾…",
+        "fr": "Créer des dossiers en lot…",
+        "de": "Ordner stapelweise erstellen…",
+        "es": "Crear carpetas en lote…",
+        "it": "Crea cartelle in serie…",
+        "pt-BR": "Criar pastas em lote…",
+        "ja": "フォルダを一括作成…",
+        "ko": "폴더 일괄 생성…"
+      },
+      "subtitle": "Create folders from pasted names, spreadsheets, or saved templates",
+      "localizedSubtitle": {
+        "en": "Create folders from pasted names, spreadsheets, or saved templates",
+        "zh-Hans": "从名单、表格或常用模板批量创建目录",
+        "zh-Hant": "從名單、表格或常用範本批次建立目錄",
+        "fr": "Créer des dossiers depuis une liste ou un tableur",
+        "de": "Ordner aus Listen, Tabellen oder Vorlagen erstellen",
+        "es": "Crea carpetas desde listas, hojas o plantillas",
+        "it": "Crea cartelle da elenchi, fogli o modelli",
+        "pt-BR": "Crie pastas de listas, planilhas ou modelos",
+        "ja": "リスト・表・テンプレートからフォルダ作成",
+        "ko": "목록, 스프레드시트, 템플릿으로 폴더 생성"
       },
       "icon": "folder.badge.plus",
       "presentation": "studio",
+      "windowSize": {
+        "width": 920,
+        "height": 640
+      },
       "match": {
         "target": "files",
         "anyFile": false,
@@ -39,15 +98,8 @@
         "fileNames": [],
         "minSelection": 0,
         "maxSelection": 1
-      },
-      "windowSize": {
-        "width": 840,
-        "height": 560
       }
     }
   ],
-  "tags": [
-    "csv",
-    "xlsx"
-  ]
+  "menuIconFile": "menu-icon.svg"
 }

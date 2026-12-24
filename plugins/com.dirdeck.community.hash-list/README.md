@@ -1,7 +1,9 @@
-# SHA-256 Checksums · 文件校验清单
+# Checksum Verify · 文件校验与验真
 
-Save a SHA-256 checksum list for up to 50 files.
+Verify downloads against an official SHA-256 checksum, or create and check backup lists.
 
-为最多 50 个文件生成 SHA-256 清单，方便核对备份。
+粘贴官方 SHA-256 一键验安装包真伪，或给重要备份批量生成与核验校验清单。
 
-Select files and open File Toolbox.
+- **Plugin ID**: `com.dirdeck.community.hash-list`
+- **Version**: `1.2.0`
+- **Permissions**: hash, files.read, files.write, clipboard.write

@@ -24,11 +24,17 @@
 
 ## 1. Why DirDeck Plugins Work This Way
 
-DirDeck executes plugins on Apple's built-in **JavaScriptCore** engine off the main thread and renders all popups, controls, text previews, image comparisons, and graphic canvases using **native SwiftUI, AppKit, CoreGraphics, CoreImage, and CoreText**.
+DirDeck executes plugins with **JavaScriptCore** in a dedicated sandboxed process and renders all popups, controls, text previews, image comparisons, and graphic canvases using **native SwiftUI, AppKit, CoreGraphics, CoreImage, and CoreText**.
 
 - **Zero HTML/CSS/WebView bloat**: Your plugin returns lightweight JSON schemas; DirDeck renders authentic macOS controls with Light/Dark mode, Dynamic Type, keyboard shortcuts (`Escape`, `⌘Return`), and native scrolling/scrubbing.
 - **Zero bundler required**: A working plugin is just `manifest.json` + `main.js` (plus optional `locales/*.json` and `icon.png`).
 - **Scoped by default**: Plugins only access files the user explicitly selected, write only to a per-invocation staging area (committed atomically with Undo support), store secrets in macOS Keychain, and can only contact declared HTTPS `allowedDomains`.
+
+### Preview before installing
+
+DirDeck starts with no plugins installed. Hover over a listing or click its icon to see a circular example, a summary and permissions. Viewing the listing does not run the plugin. We recommend declaring `"iconFile": "icon.png"` and `"previewFile": "preview.png"` in `manifest.json`. Use a 128–1024 px icon and a distinct 320–1024 px example. Both should be square, still, non-interlaced 8-bit RGB or RGBA PNGs without metadata, up to 512 KiB each. Center the example and use fictional files. Only the icon ships inside the package.
+
+Use `renderPreview` for permitted reads and calculations. Reserve writes, networking, clipboard and credential operations for a user-triggered `handleAction`. Use unique control IDs. Each form may have up to 24 sections, 128 fields, 256 options per field and 12 footer actions. Reinstall and review permissions after changing the script.
 
 ---
 

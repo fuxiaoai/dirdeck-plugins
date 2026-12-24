@@ -1,0 +1,19 @@
+{
+  "title": "画像比較",
+  "section.controls": "比較オプション",
+  "section.specs": "画像詳細",
+  "field.swapOrder": "左右を入れ替え (A ↔ B)",
+  "field.viewMode": "表示モード",
+  "mode.curtain": "スプリット",
+  "mode.opacity": "透過重ね合わせ",
+  "mode.sideBySide": "並べて表示",
+  "mode.difference": "差分表示",
+  "note.sameRes": "解像度が一致",
+  "note.diffRes": "解像度が異なります",
+  "badge.delta": "サイズ差",
+  "delta.same": "同サイズ",
+  "summary.deltaPrefix": "サイズ変化: ",
+  "action.copy": "比較情報をコピー",
+  "status.copied": "比較情報をコピーしました。",
+  "error.needTwo": "比較する画像を2枚選択してください。"
+}

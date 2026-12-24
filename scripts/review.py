@@ -59,6 +59,8 @@ lines = ['### Plugin review', 'Revision ' + pr['head']['sha'][:12]]
 for plugin in sorted(ids):
     before, after = (manifest(pr[side]['sha'], plugin) for side in ('base', 'head'))
     lines.append(f'\n**{plugin}**')
+    for key in ('iconFile', 'previewFile'):
+        lines.append('- ' + key + (' — included' if after.get(key) else ' — missing, please add an example'))
     for key in ('permissions', 'allowedDomains'):
         old, new = values(before, key), values(after, key)
         def show(items):

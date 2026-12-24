@@ -1,1 +1,6 @@
-["com.dirdeck.community.image-compare", "com.dirdeck.community.screenshot-beautifier", "com.dirdeck.community.pdf-text"]
+[
+  "com.dirdeck.community.folder-diff",
+  "com.dirdeck.community.search-inside-files",
+  "com.dirdeck.community.batch-folders",
+  "com.dirdeck.community.image-inventory"
+]

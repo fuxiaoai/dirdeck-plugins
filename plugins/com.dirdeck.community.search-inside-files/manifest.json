@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "com.dirdeck.community.search-inside-files",
+  "name": "Search Inside Files",
+  "localizedName": {
+    "en": "Search Inside Files",
+    "zh-Hans": "文件夹内全文搜字",
+    "zh-Hant": "資料夾內全文搜字",
+    "fr": "Recherche dans les fichiers",
+    "de": "In Dateien suchen",
+    "es": "Buscar dentro de archivos",
+    "it": "Cerca nei file",
+    "pt-BR": "Buscar nos arquivos",
+    "ja": "ファイル内全文検索",
+    "ko": "파일 내용 검색"
+  },
+  "version": "1.1.0",
+  "author": "DirDeck",
+  "summary": "Search text inside PDFs, Word docs, notes, and code in a folder with context snippets.",
+  "localizedSummary": {
+    "en": "Search text inside PDFs, Word docs, notes, and code in a folder with context snippets.",
+    "zh-Hans": "右键文件夹直接搜 PDF、Word、笔记与文本正文，补齐只搜文件名的盲区。",
+    "zh-Hant": "右鍵資料夾直接搜 PDF、Word、筆記與文字正文，補齊只搜檔名的盲區。",
+    "fr": "Recherchez dans le texte des PDF, Word, notes et code d'un dossier avec extraits.",
+    "de": "Durchsuchen Sie Text in PDFs, Word-Dokumenten, Notizen und Code direkt im Ordner.",
+    "es": "Busca texto dentro de PDF, Word, notas y código de una carpeta con fragmentos.",
+    "it": "Cerca testo dentro PDF, Word, note e codice in una cartella con anteprima.",
+    "pt-BR": "Busque texto em PDFs, Word, notas e código de uma pasta com trechos de contexto.",
+    "ja": "フォルダ内のPDF・Word・メモ・コードの本文をキーワード検索します。",
+    "ko": "폴더 안의 PDF, Word, 노트, 코드 본문을 키워드로 빠르게 검색합니다."
+  },
+  "category": "files",
+  "icon": "doc.text.magnifyingglass",
+  "iconFile": "icon.png",
+  "previewFile": "preview.png",
+  "entry": "main.js",
+  "permissions": [
+    "files.read",
+    "files.write",
+    "clipboard.write"
+  ],
+  "allowedDomains": [],
+  "timeoutSeconds": 60,
+  "tags": [
+    "search",
+    "find",
+    "content",
+    "pdf",
+    "docx",
+    "markdown",
+    "全文",
+    "搜字",
+    "搜索",
+    "文档"
+  ],
+  "commands": [
+    {
+      "id": "search",
+      "title": "Search Inside Files…",
+      "localizedTitle": {
+        "en": "Search Inside Files…",
+        "zh-Hans": "文件夹内全文搜字…",
+        "zh-Hant": "資料夾內全文搜字…",
+        "fr": "Rechercher dans les fichiers…",
+        "de": "In Dateien suchen…",
+        "es": "Buscar dentro de archivos…",
+        "it": "Cerca nei file…",
+        "pt-BR": "Buscar nos arquivos…",
+        "ja": "ファイル内を全文検索…",
+        "ko": "파일 내용 검색…"
+      },
+      "subtitle": "Find matching text across PDFs, Word documents, and text files",
+      "localizedSubtitle": {
+        "en": "Find matching text across PDFs, Word documents, and text files",
+        "zh-Hans": "检索 PDF、Word 与文本正文并显示上下文",
+        "zh-Hant": "檢索 PDF、Word 與文字正文並顯示上下文",
+        "fr": "Trouver un texte dans les PDF, Word et fichiers texte",
+        "de": "Text in PDFs, Word- und Textdateien finden",
+        "es": "Encuentra texto en PDF, Word y archivos de texto",
+        "it": "Trova testo in PDF, Word e file di testo",
+        "pt-BR": "Encontre texto em PDFs, Word e arquivos de texto",
+        "ja": "PDF・Word・テキストから一致箇所を抽出",
+        "ko": "PDF, Word, 텍스트 파일 본문에서 일치 항목 찾기"
+      },
+      "icon": "doc.text.magnifyingglass",
+      "presentation": "studio",
+      "windowSize": {
+        "width": 980,
+        "height": 660
+      },
+      "match": {
+        "target": "any",
+        "anyFile": true,
+        "extensions": [],
+        "fileNames": [],
+        "minSelection": 1,
+        "maxSelection": 200
+      }
+    }
+  ],
+  "menuIconFile": "menu-icon.svg"
+}

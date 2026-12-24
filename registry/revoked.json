@@ -1,1 +1,90 @@
-[]
+[
+  {
+    "id": "com.dirdeck.community.ai-context-pack",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.csv-table",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.duplicate-finder",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.image-contact-sheet",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.json-format",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.markdown-outline",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.markdown-tasks",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.pdf-text",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.screenshot-beautifier",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.subtitle-text",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  },
+  {
+    "id": "com.dirdeck.community.word-markdown",
+    "reason": "Retired from the curated DirDeck 2.5 file-management catalog.",
+    "localizedReason": {
+      "zh-Hans": "已从 DirDeck 2.5 精选文件管理插件目录中下架。",
+      "zh-Hant": "已從 DirDeck 2.5 精選檔案管理外掛目錄中下架。"
+    }
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "title": "이미지 비교",
+  "section.controls": "비교 옵션",
+  "section.specs": "이미지 정보",
+  "field.swapOrder": "좌우 바꾸기 (A ↔ B)",
+  "field.viewMode": "보기 모드",
+  "mode.curtain": "분할 커튼",
+  "mode.opacity": "투명도 겹치기",
+  "mode.sideBySide": "나란히 보기",
+  "mode.difference": "픽셀 차이",
+  "note.sameRes": "해상도 일치",
+  "note.diffRes": "해상도가 다름",
+  "badge.delta": "용량 차",
+  "delta.same": "용량 동일",
+  "summary.deltaPrefix": "용량 변화: ",
+  "action.copy": "비교 정보 복사",
+  "status.copied": "이미지 비교 정보를 복사했습니다.",
+  "error.needTwo": "비교할 이미지 2장을 선택하세요."
+}

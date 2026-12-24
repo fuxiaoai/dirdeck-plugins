@@ -1,0 +1,19 @@
+{
+  "title": "Bildvergleich",
+  "section.controls": "Optionen",
+  "section.specs": "Bilddetails",
+  "field.swapOrder": "Bilder tauschen (A ↔ B)",
+  "field.viewMode": "Ansichtsmodus",
+  "mode.curtain": "Vorhang",
+  "mode.opacity": "Überblendung",
+  "mode.sideBySide": "Nebeneinander",
+  "mode.difference": "Differenz",
+  "note.sameRes": "Gleiche Auflösung",
+  "note.diffRes": "Unterschiedliche Auflösung",
+  "badge.delta": "Größe Δ",
+  "delta.same": "Gleiche Größe",
+  "summary.deltaPrefix": "Größenänderung: ",
+  "action.copy": "Vergleich kopieren",
+  "status.copied": "Bildvergleich kopiert.",
+  "error.needTwo": "Wählen Sie genau zwei Bilder aus."
+}

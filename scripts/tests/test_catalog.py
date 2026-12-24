@@ -67,6 +67,33 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(PluginValidationError):
             validate_ddplugin_archive(self.temp / 'bad.ddplugin')
 
+    def test_artwork_paths_integrity_privacy_and_bounds(self):
+        from artwork import read_png
+        import struct
+        import zlib
+
+        path = self.plugin / 'preview.png'
+        good = read_png(path, 320)
+        def chunk(kind, raw):
+            return struct.pack('>I', len(raw)) + kind + raw + struct.pack('>I', zlib.crc32(kind + raw))
+
+        for bad in [
+            good[:16], good + b'junk', good[:-3] + b'abc', b'X' * 524289,
+            good[:33] + chunk(b'tEXt', b'Author\x00Test') + good[33:],
+            good[:33] + chunk(b'acTL', bytes(8)) + good[33:],
+            good[:8] + chunk(b'IHDR', struct.pack('>II', 65535, 65535) + good[24:29]) + good[33:],
+            good[:33] + chunk(b'IDAT', zlib.compress(bytes(4_200_000))) + good[-12:]
+        ]:
+            path.write_bytes(bad)
+            with self.assertRaises(ValueError):
+                read_png(path, 320)
+        path.write_bytes(good)
+        original = json.loads(self.manifest.read_bytes())
+        for invalid in ['../preview.png', 'https://example.invalid/test.png', 'icon.png']:
+            self.manifest.write_text(json.dumps(original | dict(previewFile=invalid)))
+            with self.assertRaises(ValueError):
+                entry(self.plugin, self.stage, 'now')
+
     def test_package_exclusions_and_immutability(self):
         before = entry(self.plugin, self.stage, 'now')
         for name in ['tests/case.js', '.data/item', '.DS_Store', 'README.md']:
@@ -75,7 +102,11 @@ class CatalogTests(unittest.TestCase):
             path.write_text('ignored')
         self.assertEqual(before, entry(self.plugin, self.stage, 'now'))
         with zipfile.ZipFile(self.stage / before['packagePath']) as z:
-            self.assertTrue({'main.js','manifest.json'} <= set(z.namelist()))
+            self.assertTrue({'main.js','manifest.json','icon.png'} <= set(z.namelist()))
+            self.assertNotIn('preview.png', z.namelist())
+            for kind in ('icon', 'preview'):
+                self.assertEqual(hashlib.sha256((self.stage / before[kind+'Path']).read_bytes()).hexdigest(),
+                                 before[kind+'SHA256'])
             self.assertFalse(any(n.startswith(('.', 'README', 'tests/')) for n in z.namelist()))
         with (self.plugin / 'main.js').open('a') as script:
             script.write('\n// change\n')
@@ -83,4 +114,43 @@ class CatalogTests(unittest.TestCase):
             check_change(before, entry(self.plugin, self.stage, 'now'))
         with self.assertRaises(ValueError):
             check_change(before, before | dict(version='0.9.0'))
-        check_change(before, before | dict(version='1.0.1'))
+        major = int(before['version'].split('.')[0])
+        check_change(before, before | dict(version=f'{major + 1}.0.0', packageSHA256='0' * 64))
+
+    def test_menu_svg_icon_validation_and_packaging(self):
+        from artwork import validate_svg
+
+        # All curated plugins ship a valid menu-icon.svg and pack it into .ddplugin
+        plugins_root = ROOT / 'plugins'
+        plugin_dirs = sorted(p for p in plugins_root.iterdir() if p.is_dir() and not p.name.startswith('.'))
+        self.assertEqual(len(plugin_dirs), 8)
+        for pdir in plugin_dirs:
+            svg_path = pdir / 'menu-icon.svg'
+            self.assertTrue(svg_path.is_file(), f'Missing menu-icon.svg in {pdir.name}')
+            validate_svg(svg_path.read_bytes())
+            manifest = json.loads((pdir / 'manifest.json').read_bytes())
+            self.assertEqual(manifest.get('menuIconFile'), 'menu-icon.svg')
+
+        # Packed archive includes menu-icon.svg
+        packed = entry(self.plugin, self.stage, 'now')
+        with zipfile.ZipFile(self.stage / packed['packagePath']) as z:
+            self.assertIn('menu-icon.svg', z.namelist())
+
+        # Reject unsafe SVG payloads
+        bad_svgs = [
+            b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><circle cx="10" cy="10" r="5"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>',
+            b'<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="5"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" onload="x()"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0" fill="url(#x)"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 nan nan"><circle cx="10" cy="10" r="5"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="2"/></svg></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg">' + b' ' * 33000 + b'</svg>',
+        ]
+        bad_path = self.plugin / 'menu-icon.svg'
+        for raw in bad_svgs:
+            with self.assertRaises(ValueError):
+                validate_svg(raw)
+            bad_path.write_bytes(raw)
+            with self.assertRaises((PluginValidationError, ValueError)):
+                entry(self.plugin, self.stage, 'now')

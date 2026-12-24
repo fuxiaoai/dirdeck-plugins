@@ -1,48 +1,103 @@
 {
   "schemaVersion": 1,
   "id": "com.dirdeck.community.hash-list",
-  "name": "SHA-256 Checksums",
+  "name": "Checksum Verify",
   "localizedName": {
-    "zh-Hans": "文件校验清单"
+    "en": "Checksum Verify",
+    "zh-Hans": "文件校验与验真",
+    "zh-Hant": "檔案校驗與驗真",
+    "fr": "Vérification SHA-256",
+    "de": "Prüfsummen-Check",
+    "es": "Verificar SHA-256",
+    "it": "Verifica SHA-256",
+    "pt-BR": "Verificar SHA-256",
+    "ja": "ファイル検証 (SHA-256)",
+    "ko": "파일 무결성 검증"
   },
-  "summary": "Save a SHA-256 checksum list for up to 50 files.",
-  "localizedSummary": {
-    "zh-Hans": "为最多 50 个文件生成 SHA-256 清单，方便核对备份。"
-  },
+  "version": "1.3.0",
   "author": "DirDeck",
-  "category": "dev",
-  "icon": "number",
+  "summary": "Verify downloads against an official SHA-256 checksum, or create and check backup lists.",
+  "localizedSummary": {
+    "en": "Verify downloads against an official SHA-256 checksum, or create and check backup lists.",
+    "zh-Hans": "粘贴官方 SHA-256 一键验安装包真伪，或给重要备份批量生成与核验校验清单。",
+    "zh-Hant": "貼上官方 SHA-256 一鍵驗安裝包真偽，或給重要備份批次產生與核驗校驗清單。",
+    "fr": "Vérifiez un téléchargement via SHA-256 ou créez et contrôlez des listes de sauvegarde.",
+    "de": "Prüfen Sie Downloads gegen offizielle SHA-256-Werte oder erstellen Sie Backup-Listen.",
+    "es": "Verifica descargas con su SHA-256 oficial o genera y valida listas de respaldo.",
+    "it": "Verifica download tramite SHA-256 ufficiale oppure crea e controlla elenchi di backup.",
+    "pt-BR": "Verifique downloads com SHA-256 oficial ou gere e valide listas de backup.",
+    "ja": "公式SHA-256でダウンロードを検証し、バックアップ用チェックサム一覧も作成します。",
+    "ko": "공식 SHA-256으로 파일 무결성을 검증하거나 백업용 체크섬 목록을 생성·확인합니다."
+  },
+  "category": "utility",
+  "icon": "checkmark.shield",
+  "iconFile": "icon.png",
+  "previewFile": "preview.png",
   "entry": "main.js",
-  "version": "1.0.0",
   "permissions": [
     "hash",
+    "files.read",
     "files.write",
     "clipboard.write"
   ],
   "allowedDomains": [],
-  "timeoutSeconds": 30,
+  "timeoutSeconds": 60,
+  "tags": [
+    "sha256",
+    "checksum",
+    "hash",
+    "verify",
+    "backup",
+    "integrity",
+    "校验",
+    "验真",
+    "哈希",
+    "备份"
+  ],
   "commands": [
     {
       "id": "run",
-      "title": "SHA-256 Checksums…",
+      "title": "Checksum Verify (SHA-256)…",
       "localizedTitle": {
-        "zh-Hans": "文件校验清单…"
+        "en": "Checksum Verify (SHA-256)…",
+        "zh-Hans": "文件校验与验真…",
+        "zh-Hant": "檔案校驗與驗真…",
+        "fr": "Vérifier SHA-256…",
+        "de": "SHA-256 prüfen…",
+        "es": "Verificar SHA-256…",
+        "it": "Verifica SHA-256…",
+        "pt-BR": "Verificar SHA-256…",
+        "ja": "SHA-256 を検証…",
+        "ko": "SHA-256 무결성 검증…"
       },
-      "icon": "number",
+      "subtitle": "Verify file integrity against an official hash or .sha256 list",
+      "localizedSubtitle": {
+        "en": "Verify file integrity against an official hash or .sha256 list",
+        "zh-Hans": "核对官方 SHA-256 真伪，或批量生成/检验校验清单",
+        "zh-Hant": "核對官方 SHA-256 真偽，或批次產生/檢驗校驗清單",
+        "fr": "Contrôler l'intégrité via SHA-256 ou fichier .sha256",
+        "de": "Dateiintegrität gegen Hash oder .sha256-Liste prüfen",
+        "es": "Valida la integridad con un hash oficial o archivo .sha256",
+        "it": "Controlla l'integrità con hash ufficiale o file .sha256",
+        "pt-BR": "Valide integridade com hash oficial ou lista .sha256",
+        "ja": "公式ハッシュや .sha256 リストでファイル整合性を検証",
+        "ko": "공식 해시 또는 .sha256 목록으로 파일 무결성 확인"
+      },
+      "icon": "checkmark.shield",
       "presentation": "studio",
+      "windowSize": {
+        "width": 920,
+        "height": 560
+      },
       "match": {
         "target": "files",
         "anyFile": true,
         "extensions": [],
         "fileNames": [],
         "minSelection": 1,
-        "maxSelection": 50
-      },
-      "windowSize": {
-        "width": 840,
-        "height": 560
+        "maxSelection": 200
       }
     }
   ],
-  "tags": []
+  "menuIconFile": "menu-icon.svg"
 }
