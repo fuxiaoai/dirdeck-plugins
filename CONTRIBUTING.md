@@ -2,6 +2,8 @@
 
 > **Website Marketplace & Quick Guide / 官网插件市场与接入说明**：https://dirdeck.com/plugins/#contribute
 > **Full API Reference / 完整开发文档**：[中文开发接入指南](docs/PLUGIN_DEVELOPER_GUIDE_ZH.md) · [English Developer Guide](docs/PLUGIN_DEVELOPER_GUIDE.md)
+>
+> **Private / Local Plugins（本地私有插件）**：If your plugin is for personal or internal team use only, you do **not** need to open a PR here. You only need `manifest.json` + `main.js` (no `preview.png` required, any folder name works) and can load a local folder, `.ddplugin`, or standard `.zip` directly via **Settings → Advanced Features → Custom Plugins → Install Local…** (or drag and drop). See the local vs. marketplace comparison table in the Developer Guide.
 
 ---
 
@@ -44,7 +46,7 @@ python3 scripts/pack_plugin.py --init plugins/org.example.my-tool \
   --template studio
 ```
 
-`--template` supports `studio` (live preview + inspector), `form` (parameter dialog), or `instant` (one-click action). You can also generate a starter folder from inside DirDeck via **Settings → Advanced Features → Custom Plugins → Export Starter Template…** (`设置 → 高级功能 → 自定义插件 → 导出插件模板…`).
+`--template` supports `studio` (live preview + inspector), `form` (parameter dialog), or `instant` (one-click action). You can also generate a starter folder from inside DirDeck via **Settings → Advanced Features → Custom Plugins → ⋯ → Export Starter Template…** (`设置 → 高级功能 → 自定义插件 → ⋯ → 导出插件模板…`).
 
 ### Step 2 — Implement & follow security boundaries · 编写逻辑并遵守安全红线
 
@@ -82,8 +84,9 @@ python3 scripts/pack_plugin.py plugins/org.example.my-tool -o dist
 
 Then verify in **DirDeck Website Edition**:
 1. Open **Settings → Advanced Features → Custom Plugins** (`设置 → 高级功能 → 自定义插件`) and turn on **Custom Plugins**.
-2. Click **Install Plugin…** (`安装插件…`) and select `plugins/org.example.my-tool` directly (or the packed `.ddplugin`).
+2. Click **Install Local…** (`安装本地插件…`) — or drag and drop `plugins/org.example.my-tool` (or the packed `.ddplugin` / `.zip`) onto the list.
 3. Confirm the permission consent sheet, test normal & error/empty-input paths from **File Toolbox** (`文件工具箱`) and **Top Action Bar** (`顶部操作栏`), and inspect **Plugin Logs** for errors.
+4. After editing `manifest.json` or `main.js`, reinstall via **Install Local…** (or drop the folder again) to update and re-confirm permissions while keeping saved plugin data.
 
 ### Step 5 — Run full catalog verification (optional) · 全量目录构建自检
 

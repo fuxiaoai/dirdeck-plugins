@@ -24,13 +24,32 @@ Curated local-first file-management plugins for **DirDeck Website Edition** — 
 
 ---
 
-## Build & Contribute Your Own Plugin · 4 步开发并贡献插件
+## Local & Private Plugins · 本地私有插件直接安装（无需贡献到市场）
+
+Building an internal tool or personal workflow plugin? You **do not** need to fork this repository, publish source code, or open a PR.
+
+- **Supported local formats**: an unpacked local folder, a `.ddplugin` package, or a standard `.zip` archive (either files at archive root or inside one top-level folder).
+- **Minimum required files**: only **`manifest.json`** (`schemaVersion: 1`, `<= 512 KiB`) and **`main.js`** (UTF-8 `JavaScriptCore` script, `<= 1 MiB`). Local folder name can be anything (`.git`, `.DS_Store`, and `__MACOSX` are skipped automatically); `icon.png`, `menu-icon.svg`, and `locales/*.json` are optional, and `preview.png` is **not** needed for local use.
+- **Hard local safety requirements** (enforced by DirDeck on import):
+  - Requires **DirDeck Website Edition** (App Store edition disables third-party plugins).
+  - Extracted size `<= 32 MiB`, `<= 500` entries, max `16` directory levels.
+  - Strictly **no symlinks**, **no path traversal**, and **no native Mach-O binaries**.
+  - Plain `JavaScriptCore` using `globalThis.dirdeck.*` only (no `require`/`fetch`/`eval`/shell).
+  - Permissions must come from the 10-permission allowlist; requesting `network` requires exact HTTPS hostnames in `allowedDomains` (no IPs, `localhost`, or `*`).
+- **How to install & update locally**:
+  1. Open **Settings → Advanced Features → Custom Plugins** (`设置 → 高级功能 → 自定义插件`) and turn on Custom Plugins.
+  2. Click **Install Local…** (`安装本地插件…`) — or **drag and drop** your plugin folder / `.ddplugin` / `.zip` directly onto the list — then confirm permissions.
+  3. After editing `manifest.json` or `main.js`, click **Install Local…** again (or drop the folder again) to update and re-confirm permissions; saved plugin settings and Keychain secrets are preserved automatically. *(Direct edits inside `Application Support/DirDeck/Plugins/` are blocked by consent integrity verification until reinstalled.)*
+
+---
+
+## Build & Contribute to the Public Marketplace · 4 步开发并贡献到官方市场
 
 DirDeck plugins run in an isolated **JavaScriptCore** sandbox with **declarative native macOS JSON UI** — zero WebView, zero bundler, zero external build dependencies.
 
 ### 1. Scaffold a plugin · 生成标准脚手架
 
-Fork and clone this repository, then scaffold a plugin under `plugins/<your-reverse-dns-id>/` (the folder name **must** equal `manifest.id`):
+Fork and clone this repository, then scaffold a plugin under `plugins/<your-reverse-dns-id>/` (for public marketplace PRs, the folder name **must** equal `manifest.id`):
 
 ```bash
 python3 scripts/pack_plugin.py --init plugins/org.example.my-tool \
@@ -39,7 +58,7 @@ python3 scripts/pack_plugin.py --init plugins/org.example.my-tool \
   --template studio
 ```
 
-*(You can also export a starter folder directly from DirDeck: **Settings → Advanced Features → Custom Plugins → Export Starter Template…** / **设置 → 高级功能 → 自定义插件 → 导出插件模板…**.)*
+*(You can also export a starter folder directly from DirDeck: **Settings → Advanced Features → Custom Plugins → ⋯ → Export Starter Template…** / **设置 → 高级功能 → 自定义插件 → ⋯ → 导出插件模板…**.)*
 
 ### 2. Follow the package & artwork layout · 按规范组织目录与图标
 
@@ -64,9 +83,9 @@ node scripts/check-load.cjs < plugins/org.example.my-tool/main.js
 
 Then in **DirDeck Website Edition**:
 1. Open **Settings → Advanced Features → Custom Plugins** (`设置 → 高级功能 → 自定义插件`) and enable Custom Plugins.
-2. Click **Install Plugin…** (`安装插件…`) and pick your `plugins/org.example.my-tool` folder directly.
+2. Click **Install Local…** (`安装本地插件…`) — or drag and drop your `plugins/org.example.my-tool` folder onto the list — and approve permissions.
 3. Run your command from **File Toolbox** (`文件工具箱`) or pin it to the **Top Action Bar** (`顶部操作栏`).
-4. Click **Reload Plugins** (`重新加载插件`) whenever you edit `main.js`.
+4. Whenever you edit `manifest.json` or `main.js`, reinstall via **Install Local…** (or drag and drop again) to refresh the local approval receipt and test your changes.
 
 ### 4. Open a Pull Request · 提交 PR 自动签名发布
 

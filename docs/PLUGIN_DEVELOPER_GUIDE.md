@@ -135,18 +135,30 @@ python3 scripts/pack_plugin.py --validate ./hello-hasher
 python3 scripts/pack_plugin.py ./hello-hasher -o ./dist
 ```
 
-In **DirDeck** (Direct / Website edition):
+In **DirDeck** (Direct / Website edition — private plugins need no upload or PR):
 1. Open **Settings → Advanced Features → Custom Plugins** (`⌘,`) and turn on Custom Plugins.
-2. Click **Install Plugin…** and pick either your `.ddplugin` archive **or** your unpacked development folder.
-3. Review the declared permissions in the consent sheet and click **Install**.
+2. Click **Install Local…** (or **drag and drop** your unpacked folder, `.ddplugin`, or standard `.zip` archive onto the plugins list).
+3. Review the declared permissions in the consent sheet and click **Install**; DirDeck switches to the **Installed** tab automatically.
 4. Right-click a matching file in DirDeck → **File Toolbox** (or pin to the Top Action Bar) → click your command!
-5. While iterating on a local folder, edit `main.js` and click **Reload Plugins** in **Settings → Advanced Features → Custom Plugins**.
+5. After editing `manifest.json` or `main.js`, click **Install Local…** again (or drop the folder again) to replace the installed copy and re-confirm permissions — your saved settings and Keychain secrets are preserved. *(DirDeck copies the plugin on install and binds a SHA-256 consent receipt; directly mutating files inside `Application Support/DirDeck/Plugins/` is blocked until reinstalled.)*
 
 ---
 
-## 3. Package Structure (`.ddplugin`) & Dev Workflow
+## 3. Package Structure, Local Private Install & Dev Workflow
 
-A `.ddplugin` file is a standard ZIP archive registered with UTType `com.dirdeck.plugin` (conforming to `public.zip-archive`, extension `.ddplugin`). DirDeck unpacks `.ddplugin` packages in-process using native `zlib` — no external unzip subprocess is ever invoked.
+DirDeck Website Edition supports **direct local installation of private plugins** with no GitHub upload or marketplace submission required. A `.ddplugin` file is a standard ZIP archive registered with UTType `com.dirdeck.plugin`; DirDeck extracts archives in-process with native `zlib` (no external `unzip` subprocess) and accepts **unpacked local folders, `.ddplugin` packages, and standard `.zip` archives** (files at root or inside one wrapper folder, via **Install Local…** or drag and drop).
+
+### Local Private Install vs. Official Marketplace Requirements
+
+| Requirement | Local / Private Install (Personal or Internal Team) | Official Marketplace Submission (Public PR) |
+| --- | --- | --- |
+| Public source / PR needed? | **No** — installs and runs fully offline on your Mac | Yes — PR to `fuxiaoai/dirdeck-plugins` reviewed & Ed25519-signed |
+| Accepted input formats | Local folder, `.ddplugin`, or standard `.zip` (via **Install Local…** or drag & drop) | Folder under `plugins/<manifest.id>/`, packed by CI |
+| Minimum required files | Just 2 files: `manifest.json` + `main.js` (`entry` may be any safe relative `.js` path) | `manifest.json` + `main.js` (must be `main.js`) + recommended `icon.png`, `preview.png`, `README.md` |
+| Local folder name | **Any folder name** (installed under `manifest.id`; `.git`, `.DS_Store`, `__MACOSX` auto-skipped) | Must exactly match `manifest.id` |
+| Icons & preview image | **All optional**: SF Symbol alone works; `iconFile` accepts PNG/JPEG/WebP (`<= 512 KiB`, `<= 1024 px`); `preview.png` not required | Recommended 512×512 metadata-free PNG `icon.png` + 640×640 fictional `preview.png` |
+| Updating after local edits | Reinstall via **Install Local…** or drag & drop to refresh consent receipt (keeps saved settings & Keychain secrets; same version allowed) | Bump 3-part SemVer `version` and submit PR |
+| Shared hard security rules | Website Edition only; `<= 32 MiB`, `<= 500` entries, `<= 16` levels; zero symlinks, path traversal, or Mach-O binaries; `JavaScriptCore` + 10-permission allowlist; `network` requires exact HTTPS `allowedDomains` | Same hard guardrails + strict CI allowlist + isolated load check |
 
 ### Directory Layout
 
