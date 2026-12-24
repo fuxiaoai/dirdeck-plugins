@@ -19,6 +19,7 @@
 9. [Complete `globalThis.dirdeck` Host API Reference](#9-complete-globalthisdirdeck-host-api-reference)
 10. [Permissions, Security & Edition Boundaries](#10-permissions-security--edition-boundaries)
 11. [Debugging, Validation & Packaging (`pack_plugin.py`)](#11-debugging-validation--packaging-pack_pluginpy)
+12. [Submitting to the Official Marketplace (PR Workflow)](#12-submitting-to-the-official-marketplace-pr-workflow)
 
 ---
 
@@ -135,11 +136,11 @@ python3 scripts/pack_plugin.py ./hello-hasher -o ./dist
 ```
 
 In **DirDeck** (Direct / Website edition):
-1. Open **Settings → Plugins** (`⌘,`).
+1. Open **Settings → Advanced Features → Custom Plugins** (`⌘,`) and turn on Custom Plugins.
 2. Click **Install Plugin…** and pick either your `.ddplugin` archive **or** your unpacked development folder.
 3. Review the declared permissions in the consent sheet and click **Install**.
-4. Right-click a matching file in DirDeck → **File Toolbox** → click your command!
-5. While iterating on a local folder, edit `main.js` and click **Reload** in **Settings → Plugins**.
+4. Right-click a matching file in DirDeck → **File Toolbox** (or pin to the Top Action Bar) → click your command!
+5. While iterating on a local folder, edit `main.js` and click **Reload Plugins** in **Settings → Advanced Features → Custom Plugins**.
 
 ---
 
@@ -152,8 +153,11 @@ A `.ddplugin` file is a standard ZIP archive registered with UTType `com.dirdeck
 ```text
 <plugin-root>/
   manifest.json        # Required, UTF-8 JSON, <= 512 KiB
-  main.js              # Required (or custom path in manifest.entry), UTF-8 JS
-  icon.png             # Optional (referenced via manifest.iconFile), PNG/JPEG/WebP, <= 512 KiB
+  main.js              # Required (catalog publishing requires "main.js"), UTF-8 JS, <= 1 MiB
+  icon.png             # Recommended (manifest.iconFile), 512×512 metadata-free PNG, <= 512 KiB
+  preview.png          # Recommended (manifest.previewFile), 640×640 fictional-data PNG (not bundled)
+  menu-icon.svg        # Optional (manifest.menuIconFile), monochrome static SVG for menus/toolbar, <= 32 KiB
+  icons/*.svg          # Optional (command.iconFile), per-command monochrome static SVG, <= 32 KiB
   locales/             # Optional localization overlays for dirdeck.t(key, fallback)
     en.json            # Flat {"key": "value"} UTF-8 JSON, <= 256 KiB each
     zh-Hans.json
@@ -172,7 +176,8 @@ Enforced identically by DirDeck's `PluginPackageInstaller` (for both `.ddplugin`
 | Path traversal | **Strictly forbidden** (`..`, `.` segments, leading `/`, `\`, `:`, NUL bytes, or escaping root) |
 | Native / Mach-O binaries | **Strictly forbidden** (first 4 bytes of every file checked against all 8 Mach-O/FAT magic headers: 32-bit, 64-bit, and 32/64-bit FAT) |
 | `manifest.entry` | Must be a safe relative `.js` path inside the package root |
-| `manifest.iconFile` | Optional; `<= 512 KiB` with verified PNG, JPEG, or WebP magic bytes |
+| `manifest.iconFile` | Optional; `<= 512 KiB` with verified PNG, JPEG, or WebP magic bytes (catalog publishing requires square metadata-free PNG) |
+| `manifest.menuIconFile` / `command.iconFile` | Optional; `<= 32 KiB` strict monochrome static geometric SVG (`svg/g/path/rect/circle/ellipse/line/polyline/polygon`, ≤ 256 elements, no `<script>`/`<foreignObject>`/`url()`/`on*`), rendered natively without WebKit |
 | `locales/*.json` | Valid flat `[String: String]` UTF-8 JSON objects, `<= 256 KiB` each |
 
 ---
@@ -193,12 +198,14 @@ Enforced identically by DirDeck's `PluginPackageInstaller` (for both `.ddplugin`
 | `localizedSummary` | `object` | No | `null` | `{ "<locale>": "<summary>" }`. |
 | `category` | `string` | No | `"utility"` | One of `"media"`, `"text"`, `"files"`, `"dev"`, `"utility"`. |
 | `icon` | `string` | No | `"puzzlepiece.extension"` | macOS 15+ SF Symbol name. |
-| `iconFile` | `string \| null` | No | `null` | Optional relative path to PNG/JPEG/WebP icon (`<= 512 KiB`). |
-| `entry` | `string` | No | `"main.js"` | Safe relative path to `.js` entry script. |
+| `iconFile` | `string \| null` | No | `null` | Optional marketplace/settings icon path (recommended `"icon.png"`, 512×512 metadata-free PNG, `<= 512 KiB`). |
+| `previewFile` | `string \| null` | No | `null` | Optional pre-install preview image path (recommended `"preview.png"`, 640×640 fictional-data PNG, `<= 512 KiB`, published separately). |
+| `menuIconFile` | `string \| null` | No | `null` | Optional monochrome static SVG path for context menus and Top Action Bar (recommended `"menu-icon.svg"`, `<= 32 KiB`). |
+| `entry` | `string` | No | `"main.js"` | Safe relative path to `.js` entry script (must be `"main.js"` for catalog submissions). |
 | `permissions` | `string[]` | No | `[]` | Subset of the 10 allowlisted permission strings (see [§10](#10-permissions-security--edition-boundaries)). |
 | `allowedDomains` | `string[]` | Conditional | `[]` | **Required non-empty** when `"network"` is in `permissions`. Valid HTTPS hostnames or `*.domain.tld` only (no schemes, ports, paths, IPs, `localhost`, `*.local`, or `*`). |
 | `timeoutSeconds` | `integer \| null` | No | `30` | Clamped to `5...120`. Wall-clock timeout for `prepare` / `handleAction`. (`renderPreview` uses a 5 s budget.) |
-| `settingsSchema` | `PluginFormSchema \| null` | No | `null` | Optional schema rendered when the user clicks **Configure** on your plugin in **Settings → Plugins**. Saved values are passed into every hook as `ctx.settings`. |
+| `settingsSchema` | `PluginFormSchema \| null` | No | `null` | Optional schema rendered when the user clicks **Configure** on your plugin in **Settings → Advanced Features → Custom Plugins**. Saved values are passed into every hook as `ctx.settings`. |
 | `commands` | `Command[]` | Yes | — | `1...32` commands with unique `id`s. |
 
 ### Command Entry (`commands[]`)
@@ -210,7 +217,8 @@ Enforced identically by DirDeck's `PluginPackageInstaller` (for both `.ddplugin`
 | `localizedTitle` | `object` | No | `null` | Localized command titles by locale code. |
 | `subtitle` | `string \| null` | No | `null` | Short description (`<= 200` chars). |
 | `localizedSubtitle` | `object` | No | `null` | Localized command subtitles. |
-| `icon` | `string` | No | `"puzzlepiece.extension"` | SF Symbol name for menus and popups. |
+| `icon` | `string` | No | `"puzzlepiece.extension"` | SF Symbol fallback name for menus and popups. |
+| `iconFile` | `string \| null` | No | `null` | Optional per-command monochrome static SVG path (e.g. `"icons/diff.svg"`, `<= 32 KiB`), overriding `menuIconFile`. |
 | `presentation` | `string` | No | `"form"` | `"instant"`, `"form"`, or `"studio"`. |
 | `windowSize` | `{ width, height } \| null` | No | `null` | Preferred popup window size, clamped to `420...1240` × `320...860`. |
 | `match` | `MatchSpec` | No | `{}` | Selection matching rules (see [§5](#5-file--selection-matching-rules-match)). |
@@ -303,8 +311,8 @@ Passed to `prepare`, `renderPreview`, and `handleAction`:
 ```json
 {
   "invocationId": "550E8400-E29B-41D4-A716-446655440000",
-  "pluginId": "com.dirdeck.community.screenshot-beautifier",
-  "commandId": "beautify",
+  "pluginId": "com.dirdeck.community.folder-diff",
+  "commandId": "compare",
   "locale": "en",
   "appearance": "dark",
   "targetDirectory": "/example",
@@ -542,7 +550,7 @@ All `dirdeck.*` methods are **synchronous** inside the background `JSContext` wo
 | --- | --- |
 | `dirdeck.checkCancelled()` | Throws immediately if the user cancelled or the command timed out. Call inside every loop. |
 | `dirdeck.progress(completed, total, message?)` | Reports incremental batch progress (e.g. `dirdeck.progress(i, items.length, item.name)`). Currently enforces cancellation/deadline checkpoints on every call while the popup footer displays `"Running…"` during action execution. |
-| `dirdeck.log(level, message)` | Appends to the plugin log ring buffer shown in **Settings → Plugins → Logs**. `level`: `"debug" \| "info" \| "warn" \| "error"`. |
+| `dirdeck.log(level, message)` | Appends to the plugin log ring buffer shown in **Settings → Advanced Features → Custom Plugins → Plugin Logs**. `level`: `"debug" \| "info" \| "warn" \| "error"`. |
 | `dirdeck.t(key, fallback?)` | Looks up `key` in `locales/<activeLocale>.json`, falling back to `locales/en.json`, then `fallback ?? key`. |
 
 ### Files (`files.read` / `files.write`)
@@ -553,14 +561,16 @@ All `dirdeck.*` methods are **synchronous** inside the background `JSContext` wo
 | `dirdeck.files.readText(path, maxBytes?)` | `files.read` | Reads UTF-8 string (`maxBytes` clamped to `16 MiB`). Decodes non-UTF-8 bytes lossily (replacing invalid sequences with `U+FFFD`); throws on out-of-scope paths or I/O errors. |
 | `dirdeck.files.readBytesBase64(path, maxBytes?)` | `files.read` | Reads binary bytes as base64 (`<= 16 MiB`). |
 | `dirdeck.files.listDirectory(path, options?)` | `files.read` | Returns `[{ path, relativePath, name, extension, isDirectory, size }]`. `options`: `{ recursive, includeHidden, maxDepth (<= 16), maxEntries (<= 10000), ignoreDirs }`. |
+| `dirdeck.files.documentText(path)` | `files.read` | Reads selectable PDF text, DOCX paragraphs/headings, or XLSX first-sheet text. |
 | `dirdeck.files.writeStagedText(relativePath, text)` | `files.write` | Writes UTF-8 text into invocation staging dir; returns `{ stagedPath, byteSize }`. Commit by returning `{ outputs: [{ stagedPath, targetName }] }`. |
 | `dirdeck.files.writeStagedBytesBase64(relativePath, base64)` | `files.write` | Writes decoded binary data into staging dir; returns `{ stagedPath, byteSize }`. |
+| `createFolders` *(action response)* | `files.write` | Return `{ ok: true, createFolders: ["May", "June"] }` from `handleAction` to create up to 500 folders safely (existing folders are skipped). |
 
 ### Images & Native Canvas (`image.read` / `canvas.render`)
 
 | Method | Permission | Signature & Notes |
 | --- | --- | --- |
-| `dirdeck.image.info(path)` | `image.read` | Returns EXIF-orientation-normalized `{ width, height, format, hasAlpha, byteSize }`. |
+| `dirdeck.image.info(path)` | `image.read` | Returns EXIF-orientation-normalized `{ width, height, format, hasAlpha, byteSize, dpiWidth?, dpiHeight?, colorProfile?, cameraMake?, cameraModel?, lensModel?, dateTimeOriginal?, focalLength?, focalLength35mm?, fNumber?, exposureTime?, iso? }`. |
 | `dirdeck.canvas.render(spec)` | `canvas.render` | Renders `PluginCanvasSpec` via CoreGraphics/CoreText into staging dir; returns `{ stagedPath, width, height, byteSize, format }`. |
 
 ### Hashing, Clipboard, Storage, Secrets & Network
@@ -600,7 +610,7 @@ All `dirdeck.*` methods are **synchronous** inside the background `JSContext` wo
 | Capability | DirDeck Direct (Website / Local) | DirDeck (Mac App Store) |
 | --- | --- | --- |
 | Install third-party `.ddplugin` or dev folder | Supported (with permission consent sheet) | Disabled at compile time & runtime |
-| Reload & Uninstall third-party plugins | Supported | N/A (Settings → Plugins explains how to switch to the Direct edition) |
+| Reload & Uninstall third-party plugins | Supported | N/A (Settings → Advanced Features → Custom Plugins explains how to switch to the Website Edition) |
 
 ---
 
@@ -638,7 +648,7 @@ node --check ./my-plugin/main.js
 
 ### Runtime Logs & Troubleshooting
 
-- Open **Settings → Plugins → Logs** to inspect `dirdeck.log(...)` messages, execution durations, and script stack traces.
+- Open **Settings → Advanced Features → Custom Plugins → Plugin Logs** to inspect `dirdeck.log(...)` messages, execution durations, and script stack traces.
 - **Common mistakes**:
   - Using Node/browser globals (`require`, `fs`, `fetch`, `Buffer`, `window`, `document`) — use `globalThis.dirdeck.*` instead.
   - Using `async` / `Promise` hooks — all `dirdeck.*` calls are synchronous on the worker queue; return plain objects directly from `prepare`, `renderPreview`, and `handleAction`.
@@ -648,6 +658,16 @@ node --check ./my-plugin/main.js
 ---
 
 
-## Documents and folders
+## 12. Submitting to the Official Marketplace (PR Workflow)
 
-With files.read, dirdeck.files.documentText(path) reads selectable PDF text, DOCX paragraphs and heading styles, or plain text from column A of the first XLSX sheet. In handleAction return { ok: true, createFolders: ["May", "June"] } with files.write to create up to 500 single-level directories. Existing folders are skipped. See [examples](../plugins).
+Once your plugin works locally in DirDeck, publish it to the signed marketplace (https://dirdeck.com/plugins/) in 4 steps:
+
+1. **Place under `plugins/<your-id>/`**: Fork `fuxiaoai/dirdeck-plugins` and place your plugin in `plugins/<your-id>/` (folder name must equal `manifest.id`), with `icon.png`, `preview.png`, optional monochrome `menu-icon.svg`, and a concise `README.md`.
+2. **Run local validation**:
+   ```bash
+   python3 scripts/pack_plugin.py --validate plugins/<your-id>
+   node --check plugins/<your-id>/main.js
+   node scripts/check-load.cjs < plugins/<your-id>/main.js
+   ```
+3. **Open one clean PR targeting `main`**: Only touch files inside `plugins/<your-id>/`, bump SemVer `version` on any package change, and complete the PR checklist (purpose, minimal permissions, exact HTTPS domains, test steps).
+4. **Automated review & Ed25519 publishing**: `Validate contribution` CI runs automatically; after maintainer review and merge to `main`, GitHub Actions signs the catalog with Ed25519 and publishes to https://dirdeck.com/plugins/ for DirDeck Website Edition users. See [CONTRIBUTING.md](../CONTRIBUTING.md) and real examples in [plugins/](../plugins).

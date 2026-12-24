@@ -19,6 +19,7 @@
 9. [`globalThis.dirdeck` 宿主 API 完整参考](#9-globalthisdirdeck-宿主-api-完整参考)
 10. [权限模型、安全红线与官网版 / App Store 版边界](#10-权限模型安全红线与官网版--app-store-版边界)
 11. [校验、调试与打包（`pack_plugin.py`）](#11-校验调试与打包pack_pluginpy)
+12. [提交到官方自定义插件市场（PR 接入流程）](#12-提交到官方自定义插件市场pr-接入流程)
 
 ---
 
@@ -138,11 +139,11 @@ python3 scripts/pack_plugin.py ./hello-hasher -o ./dist
 ```
 
 在 **DirDeck 官网版 / 本地开发版** 中安装测试：
-1. 打开 **设置 → 插件**（快捷键 `⌘,`）。
+1. 打开 **设置 → 高级功能 → 自定义插件**（快捷键 `⌘,`）并开启开关。
 2. 点击 **安装插件…**，可以直接选择打包好的 `.ddplugin` 文件，也可以直接选择未打包的本地开发目录。
 3. 在权限确认弹窗中核对插件声明的权限和域名，点击确认安装。
-4. 在文件列表中选中匹配的文件 → 右键 **文件工具箱（File Toolbox）** → 点击你的命令即可运行。
-5. 修改代码后，在 **设置 → 插件** 点击 **重新加载（Reload）** 即可立刻生效。
+4. 在文件列表中选中匹配的文件 → 右键 **文件工具箱（File Toolbox）**（或固定到顶部操作栏） → 点击你的命令即可运行。
+5. 修改代码后，在 **设置 → 高级功能 → 自定义插件** 点击 **重新加载插件** 即可立刻生效。
 
 ---
 
@@ -155,8 +156,11 @@ python3 scripts/pack_plugin.py ./hello-hasher -o ./dist
 ```text
 <plugin-root>/
   manifest.json        # 必填，UTF-8 JSON，<= 512 KiB
-  main.js              # 必填（或 manifest.entry 指定的 .js 路径），UTF-8 JS
-  icon.png             # 可选（通过 manifest.iconFile 引用），PNG/JPEG/WebP，<= 512 KiB
+  main.js              # 必填（目录上架要求固定为 main.js），UTF-8 JS，<= 1 MiB
+  icon.png             # 建议提供（manifest.iconFile），512×512 无元数据静态 PNG，<= 512 KiB
+  preview.png          # 建议提供（manifest.previewFile），640×640 虚构样例 PNG（不打入 .ddplugin）
+  menu-icon.svg        # 可选（manifest.menuIconFile），软件内右键与顶部操作栏单色静态 SVG，<= 32 KiB
+  icons/*.svg          # 可选（command.iconFile），单命令专属单色静态 SVG，<= 32 KiB
   locales/             # 可选，供 dirdeck.t(key, fallback) 读取的多语言词条
     en.json            # 扁平 {"key": "value"} JSON，单文件 <= 256 KiB
     zh-Hans.json
@@ -175,7 +179,8 @@ python3 scripts/pack_plugin.py ./hello-hasher -o ./dist
 | 路径穿越 | **严禁包含** `..`、`.` 路径段、开头 `/`、`\`、`:`、NUL 字节或越界解析 |
 | 原生二进制 / Mach-O | **严禁包含**（逐文件检查前 4 字节，拦截全部 8 种 Mach-O / FAT 魔数：32 位、64 位及 32/64 位 FAT） |
 | `manifest.entry` | 必须是包内安全的相对 `.js` 路径 |
-| `manifest.iconFile` | 可选，`<= 512 KiB`，必须通过 PNG / JPEG / WebP 文件头魔数校验 |
+| `manifest.iconFile` | 可选，`<= 512 KiB`，必须通过 PNG / JPEG / WebP 文件头魔数校验（官方市场上架要求无元数据静态正方形 PNG） |
+| `manifest.menuIconFile` / `command.iconFile` | 可选，`<= 32 KiB`，仅允许静态单色几何 SVG（`svg/g/path/rect/circle/ellipse/line/polyline/polygon`，≤ 256 元素，禁止 `<script>`/`<foreignObject>`/`url()`/`on*`），原生渲染不经 WebKit |
 | `locales/*.json` | 必须是合法的扁平字符串键值对象，单文件 `<= 256 KiB` |
 
 ---
@@ -196,12 +201,14 @@ python3 scripts/pack_plugin.py ./hello-hasher -o ./dist
 | `localizedSummary` | `object` | 否 | `null` | 各语言简介。 |
 | `category` | `string` | 否 | `"utility"` | 枚举：`"media"`、`"text"`、`"files"`、`"dev"`、`"utility"`。 |
 | `icon` | `string` | 否 | `"puzzlepiece.extension"` | macOS 15+ SF Symbol 名称。 |
-| `iconFile` | `string \| null` | 否 | `null` | 可选自定义图片图标相对路径（PNG/JPEG/WebP，`<= 512 KiB`）。 |
-| `entry` | `string` | 否 | `"main.js"` | JS 入口文件相对路径。 |
+| `iconFile` | `string \| null` | 否 | `null` | 可选市场/设置图标相对路径（推荐 `"icon.png"`，512×512 无元数据 PNG，`<= 512 KiB`）。 |
+| `previewFile` | `string \| null` | 否 | `null` | 可选市场悬停预览图相对路径（推荐 `"preview.png"`，640×640 虚构样例 PNG，`<= 512 KiB`，不随包安装）。 |
+| `menuIconFile` | `string \| null` | 否 | `null` | 可选软件内右键菜单与顶部操作栏单色静态 SVG 路径（推荐 `"menu-icon.svg"`，`<= 32 KiB`）。 |
+| `entry` | `string` | 否 | `"main.js"` | JS 入口文件相对路径（提交到官方目录要求固定为 `"main.js"`）。 |
 | `permissions` | `string[]` | 否 | `[]` | 声明所需权限，必须是 10 个白名单权限之一（见[第 10 节](#10-权限模型安全红线与官网版--app-store-版边界)）。 |
 | `allowedDomains` | `string[]` | 条件必填 | `[]` | 只要申请了 `"network"` 权限就**必须非空**；仅允许纯 HTTPS 主机名或 `*.example.com`，禁止协议头、端口、路径、IP、`localhost`、`*.local` 或 `*`。 |
 | `timeoutSeconds` | `integer \| null` | 否 | `30` | 超时秒数，范围 `5...120`（`renderPreview` 固定 5 秒超时）。 |
-| `settingsSchema` | `PluginFormSchema \| null` | 否 | `null` | 可选的插件全局配置表单，在「设置 → 插件」点击配置按钮时渲染，保存后的值通过 `ctx.settings` 传入每次调用。 |
+| `settingsSchema` | `PluginFormSchema \| null` | 否 | `null` | 可选的插件全局配置表单，在「设置 → 高级功能 → 自定义插件」点击配置按钮时渲染，保存后的值通过 `ctx.settings` 传入每次调用。 |
 | `commands` | `Command[]` | 是 | — | `1...32` 个命令对象，每个命令 `id` 在插件内唯一。 |
 
 ### 命令对象（`commands[]`）
@@ -213,7 +220,8 @@ python3 scripts/pack_plugin.py ./hello-hasher -o ./dist
 | `localizedTitle` | `object` | 否 | `null` | 多语言菜单标题。 |
 | `subtitle` | `string \| null` | 否 | `null` | 简短副标题（`<= 200` 字符）。 |
 | `localizedSubtitle` | `object` | 否 | `null` | 多语言副标题。 |
-| `icon` | `string` | 否 | `"puzzlepiece.extension"` | SF Symbol 图标名。 |
+| `icon` | `string` | 否 | `"puzzlepiece.extension"` | SF Symbol 图标名（未提供自定义 SVG 时的回退）。 |
+| `iconFile` | `string \| null` | 否 | `null` | 可选单命令专属单色静态 SVG 路径（如 `"icons/diff.svg"`，`<= 32 KiB`），优先于 `menuIconFile`。 |
 | `presentation` | `string` | 否 | `"form"` | 呈现模式：`"instant"` / `"form"` / `"studio"`。 |
 | `windowSize` | `{ width, height } \| null` | 否 | `null` | 弹窗初始尺寸，宿主会自动钳制在 `420...1240` × `320...860`。 |
 | `match` | `MatchSpec` | 否 | `{}` | 选区匹配条件（见下一节）。 |
@@ -304,8 +312,8 @@ globalThis.dirdeckPlugin = {
 ```json
 {
   "invocationId": "550E8400-E29B-41D4-A716-446655440000",
-  "pluginId": "com.dirdeck.community.screenshot-beautifier",
-  "commandId": "beautify",
+  "pluginId": "com.dirdeck.community.folder-diff",
+  "commandId": "compare",
   "locale": "zh-Hans",
   "appearance": "dark",
   "targetDirectory": "/example",
@@ -514,7 +522,7 @@ globalThis.dirdeckPlugin = {
 
 - `dirdeck.checkCancelled()`：若用户取消或任务超时则立刻抛出异常。批量循环中请务必调用。
 - `dirdeck.progress(completed, total, message?)`：向宿主上报当前批处理进度；当前在每次调用时执行取消与超时检查点，弹窗底部在执行期间展示「正在运行… / Running…」。
-- `dirdeck.log(level, message)`：写入日志缓冲区（可在「设置 → 插件 → 日志」查看），`level` 为 `"debug" | "info" | "warn" | "error"`。
+- `dirdeck.log(level, message)`：写入日志缓冲区（可在「设置 → 高级功能 → 自定义插件 → 插件日志」查看），`level` 为 `"debug" | "info" | "warn" | "error"`。
 - `dirdeck.t(key, fallback?)`：从 `locales/<locale>.json` 查找翻译，依次回退 `en.json` → `fallback` → `key`。
 
 ### 文件读写（`files.read` / `files.write`）
@@ -524,12 +532,14 @@ globalThis.dirdeckPlugin = {
 - `dirdeck.files.readBytesBase64(path, maxBytes?)` → Base64 字符串（上限 `16 MiB`）
 - `dirdeck.files.listDirectory(path, options?)` → `[{ path, relativePath, name, extension, isDirectory, size }]`
   - `options`: `{ recursive, includeHidden, maxDepth (<= 16), maxEntries (<= 10000), ignoreDirs }`
+- `dirdeck.files.documentText(path)` → 读取所选 PDF 可选文字、DOCX 段落/标题或 XLSX 首张表文本内容（需 `files.read`）。
 - `dirdeck.files.writeStagedText(relativePath, text)` → `{ stagedPath, byteSize }`
 - `dirdeck.files.writeStagedBytesBase64(relativePath, base64)` → `{ stagedPath, byteSize }`
+- 批量建目录：在 `handleAction` 返回 `{ ok: true, createFolders: ["01_资料", "02_交付"] }`（需 `files.write`，单次最多 500 个目录，已存在自动跳过）。
 
 ### 图片、画布、哈希与剪贴板
 
-- `dirdeck.image.info(path)`（需 `image.read`）→ `{ width, height, format, hasAlpha, byteSize }`（已自动按 EXIF 方向矫正）
+- `dirdeck.image.info(path)`（需 `image.read`）→ `{ width, height, format, hasAlpha, byteSize, dpiWidth?, dpiHeight?, colorProfile?, cameraMake?, cameraModel?, lensModel?, dateTimeOriginal?, focalLength?, focalLength35mm?, fNumber?, exposureTime?, iso? }`（已自动按 EXIF 方向矫正）
 - `dirdeck.canvas.render(spec)`（需 `canvas.render`）→ `{ stagedPath, width, height, byteSize, format }`
 - `dirdeck.hash.sha256Text(text)` / `dirdeck.hash.sha256File(path)`（需 `hash`）→ 小写十六进制 SHA-256 字符串
 - `dirdeck.clipboard.readText()`（需 `clipboard.read`）→ `string | null`
@@ -607,11 +617,20 @@ node --check ./my-plugin/main.js
 2. **在钩子里写 `async function` 返回 Promise**：宿主期望同步返回纯 JSON 对象，所有 `dirdeck.*` 调用本身已是同步接口，无需 `await`。
 3. **批处理循环漏写 `dirdeck.checkCancelled()`**：如果用户中途关闭弹窗或点击取消，加上 `checkCancelled()` 可以让后台线程第一时间退出。
 4. **越界访问未选中的文件**：只能读取 `ctx.items` 中的文件或所选目录内部的合法子文件，试图拼接 `../` 读取外部文件会立刻抛出 `pathOutOfScope`。
-5. **查看运行日志**：打开 **设置 → 插件 → 日志**，可查看每次 `dirdeck.log(...)` 输出、耗时和 JS 异常栈。
+5. **查看运行日志**：打开 **设置 → 高级功能 → 自定义插件 → 插件日志**，可查看每次 `dirdeck.log(...)` 输出、耗时和 JS 异常栈。
 
 ---
 
+## 12. 提交到官方自定义插件市场（PR 接入流程）
 
-## 文档与文件夹
+完成本地调试后，只需 4 步即可把你的插件提交到 DirDeck 官方签名目录（https://dirdeck.com/plugins/ ）：
 
-在 files.read 授权下，dirdeck.files.documentText(path) 读取已选 PDF 的文字、DOCX 的段落和标准标题，或 XLSX 首张表 A 列的纯文本名称。在 handleAction 中返回 { ok: true, createFolders: ["May", "June"] } 需 files.write 授权。一次最多 500 个单层目录，已有目录跳过。示例见 [插件目录](../plugins)。
+1. **按唯一反向域名放置目录**：Fork `fuxiaoai/dirdeck-plugins`，将插件放在 `plugins/<your-plugin-id>/`（目录名与 `manifest.json` 的 `id` 完全一致），并补齐 `icon.png`、`preview.png`、可选 `menu-icon.svg` 与简短 `README.md`。
+2. **执行完整本地检查**：
+   ```bash
+   python3 scripts/pack_plugin.py --validate plugins/<your-plugin-id>
+   node --check plugins/<your-plugin-id>/main.js
+   node scripts/check-load.cjs < plugins/<your-plugin-id>/main.js
+   ```
+3. **提交单个干净的 PR 到 `main`**：PR 仅修改 `plugins/<your-plugin-id>/`（若更新已有插件包内容，必须递增三段版本号 `major.minor.patch`），按 PR 模板填写用途、最小权限、精确域名与验证步骤。
+4. **自动校验与签名上线**：PR 触发 `Validate contribution` 自动校验，维护者完成源码与权限审校合并到 `main` 后，CI 自动使用 Ed25519 私钥签名并发布至官网目录（https://dirdeck.com/plugins/ ），所有官网版用户即可在「设置 → 高级功能 → 自定义插件 → 发现」看到并一键安装。详细规范与示例见 [CONTRIBUTING.md](../CONTRIBUTING.md) 与 [官方插件目录](../plugins)。
