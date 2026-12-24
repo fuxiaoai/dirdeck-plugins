@@ -31,10 +31,12 @@ def upload(root, data, payload):
         key.write_text(os.environ.pop('SYNC_DEPLOY_KEY').strip() + '\n')
         key.chmod(0o600)
         hosts.write_text(os.environ.pop('SYNC_KNOWN_HOSTS').strip() + '\n')
+        host = os.environ.pop('SYNC_HOST', '').strip() or 'www.dirdeck.com'
         command = ['ssh', '-F', '/dev/null', '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
                    '-o', 'ConnectTimeout=12', '-o', 'StrictHostKeyChecking=yes',
+                   '-o', 'HostKeyAlias=dirdeck.com',
                    '-o', 'UserKnownHostsFile=' + str(hosts), '-i', str(key),
-                   '-l', os.environ.pop('SYNC_USER'), 'dirdeck.com', 'publish-v1']
+                   '-l', os.environ.pop('SYNC_USER'), host, 'publish-v1']
         with tempfile.TemporaryFile() as stream:
             stream.write(struct.pack('>I', len(data)))
             stream.write(data)
