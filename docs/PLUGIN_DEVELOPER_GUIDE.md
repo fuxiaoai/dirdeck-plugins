@@ -294,4 +294,4 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 python3 scripts/pack_plugin.py ./my-plugin -o ./dist
 ```
 
-To publish to the official signed marketplace (https://dirdeck.com/plugins/), place your plugin under `plugins/<manifest.id>/` with 512×512 `icon.png` and 640×640 fictional `preview.png`, and follow [CONTRIBUTING.md](../CONTRIBUTING.md) to open one PR targeting `main`.
+To publish to the official signed marketplace (https://dirdeck.com/plugins/), place your plugin under `plugins/<manifest.id>/` with 512×512 `icon.png` and 640×640 fictional `preview.png`, and follow [CONTRIBUTING.en.md](../CONTRIBUTING.en.md) to open one PR targeting `main`.

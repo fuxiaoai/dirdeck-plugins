@@ -335,4 +335,4 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 python3 scripts/pack_plugin.py ./my-plugin -o ./dist
 ```
 
-如需公开上架到官方签名插件市场（https://dirdeck.com/plugins/），请将插件放入 `plugins/<manifest.id>/`，补充无元数据 512×512 `icon.png` 与 640×640 虚构样例 `preview.png`，参照 [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) 向 `main` 提交单个 PR；审校合入后 CI 自动 Ed25519 签名发布。
+如需公开上架到官方签名插件市场（https://dirdeck.com/plugins/），请将插件放入 `plugins/<manifest.id>/`，补充无元数据 512×512 `icon.png` 与 640×640 虚构样例 `preview.png`，参照 [CONTRIBUTING.md](../CONTRIBUTING.md) 向 `main` 提交单个 PR；审校合入后 CI 自动 Ed25519 签名发布。
