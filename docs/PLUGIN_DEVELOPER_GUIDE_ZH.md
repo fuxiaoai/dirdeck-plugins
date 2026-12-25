@@ -1,20 +1,28 @@
-# DirDeck 2.5 插件开发与开放能力接入指南
+# DirDeck 插件开发与开放能力接入指南
+
+[English](PLUGIN_DEVELOPER_GUIDE.md) · **简体中文**
+
+[DirDeck 官网](https://dirdeck.com) · [在线插件市场](https://dirdeck.com/plugins/) · [AI Agent 机器规范](AGENT_INTEGRATION_SPEC.md) · [TypeScript 类型定义](dirdeck-plugin.d.ts)
 
 > 用纯 JavaScript（独立沙盒 `JavaScriptCore`）+ 声明式 JSON 界面，编排 DirDeck 原生文件解析、离线 Apple Vision OCR、零拷贝 PDF/图像/音视频/归档工具箱、原子可撤销文件变更与自定义文件预览器——**零 WebView、零构建工具链、关闭插件零常驻资源占用**。
->
-> - **AI / Agent 精简机器规范**：[AGENT_INTEGRATION_SPEC.md](AGENT_INTEGRATION_SPEC.md)（[Raw](https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md)）
-> - **TypeScript 完整类型定义（与 Swift 运行时 1:1 对齐）**：[dirdeck-plugin.d.ts](dirdeck-plugin.d.ts)（[Raw](https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts)）
-> - **English Version**: [DirDeck 2.5 Plugin Developer Guide](PLUGIN_DEVELOPER_GUIDE.md)
 
 ---
 
 ## 一句话发给你的 AI / Agent 完成接入
 
-直接复制下面这句话发给 **Claude Code / Cursor / Codex / Antigravity / OpenClaw** 等任意 AI Agent，替换尖括号里的场景描述即可一键生成并离线验收完整本地插件（无需 Fork 仓库或提交 PR）：
+直接复制下面这句话发给 **Claude Code、Cursor、Codex、Antigravity、OpenClaw** 等任意 AI Agent，将 `<在这里填写你的插件需求>` 替换为你的场景即可生成并离线验收完整本地插件（无需 Fork 仓库或提交 PR）：
 
 ```text
-请阅读 https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md 和 https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts ，严格按 DirDeck 2.5 插件开放能力规范帮我开发一个本地插件，实现「<在这里替换你的需求，例如：批量解析 PDF/OFD/扫描件发票字段，在交互列表里预览核对后按 购买方_日期_金额 重命名并支持一键撤销>」，输出完整的 manifest.json、main.js 和 locales，并通过 pack_plugin.py --validate 与 --test 离线验收。
+请阅读 https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md 和 https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts ，按 DirDeck 插件开放能力规范帮我开发一个本地插件，实现「<在这里填写你的插件需求>」，生成完整的 manifest.json、main.js 和多语言文件，并用 pack_plugin.py --validate 与 --test 完成离线验收。
 ```
+
+**常见替换示例**：
+- **发票识别与重命名**：解析 PDF/OFD/扫描件中的购买方、日期和金额，在 `diffCard` 交互列表核对后批量重命名或按月归档并支持撤销。
+- **文件层级与清单提取**：递归扫描选中文件夹，导出目录树、完整路径清单或带体积与 SHA-256 哈希的 Excel 友好 CSV。
+- **PDF 批量处理**：合并多个 PDF 或图片、按页码拆分、压缩体积或批量添加平铺矢量水印。
+- **视频抽帧与音频提取**：按时间点抽取视频关键帧到 `gallery` 勾选拼图，或一键提取 M4A 音轨。
+- **图片压缩与敏感信息打码**：批量转格式压缩、清除 GPS 元数据，并用 Vision OCR 定位敏感字段局部马赛克脱敏后原位替换（可撤销）。
+- **本地 AI 整理 / 自定义预览**：通过用户自配的 Ollama / LM Studio 或 OpenAI 兼容 HTTPS 端点给文件打 Finder 标签，或注册自定义后缀无状态预览器。
 
 ---
 
@@ -36,7 +44,7 @@
 
 ## 1. 架构定位与零成本保证
 
-DirDeck 2.5 插件平台采用 **宿主纯原生 + 独立沙盒 JS 辅助进程（`DirDeckPluginRunner`）** 架构：
+DirDeck 插件平台采用 **宿主纯原生 + 独立沙盒 JS 辅助进程（`DirDeckPluginRunner`）** 架构：
 
 - **主程序零 `JavaScriptCore` 链接、关闭功能零资源占用**：`DirDeck.app` 与 `DirDeckCore.framework` 本身不链接 `JavaScriptCore`；「自定义插件」关闭时，不扫描插件目录、不拉起辅助进程、不驻留任何内存或后台定时任务。
 - **同步编排、原生执行**：插件只写轻量同步 JavaScript 负责业务规则与状态拼装；所有重活（PDF/OFD/DOCX/XLSX/EPUB 版面提取、Apple Vision OCR、PDF 合并/拆分/水印、CoreGraphics/CoreImage 图像处理、AVFoundation 抽帧、zlib 归档、原子重命名/移动）全部在纯 Swift 宿主侧按路径零拷贝执行，不经过 JS 内存。
@@ -193,7 +201,7 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 ### 6.1 16 类原生表单控件（`schema.sections[].fields[].kind`）
 
 - 基础控件：`segmented`、`select`、`slider`、`toggle`、`text`、`multiline`、`number`、`colorSwatch`、`colorPicker`、`stepper`、`note`。
-- **2.5 新增交互控件**：
+- **扩展交互控件**：
   - `button`：内联操作按钮（`actionId`、`systemImage`），点击直接触发 `handleAction(ctx)`（如「测试连接」「重新解析」）。
   - `password`：密文输入框，配置 `bindSecretKey` 后自动与 macOS 钥匙串绑定，明文不落盘到普通设置 JSON。
   - `chips`：标签/关键词数组编辑控件（值类型 `string[]`）。
@@ -327,4 +335,4 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 python3 scripts/pack_plugin.py ./my-plugin -o ./dist
 ```
 
-如需公开上架到官方签名插件市场（https://dirdeck.com/plugins/），请将插件放入 `plugins/<manifest.id>/`，补充无元数据 512×512 `icon.png` 与 640×640 虚构样例 `preview.png`，参照 [CONTRIBUTING.md](../CONTRIBUTING.md) 向 `main` 提交单个 PR；审校合入后 CI 自动 Ed25519 签名发布。
+如需公开上架到官方签名插件市场（https://dirdeck.com/plugins/），请将插件放入 `plugins/<manifest.id>/`，补充无元数据 512×512 `icon.png` 与 640×640 虚构样例 `preview.png`，参照 [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) 向 `main` 提交单个 PR；审校合入后 CI 自动 Ed25519 签名发布。
