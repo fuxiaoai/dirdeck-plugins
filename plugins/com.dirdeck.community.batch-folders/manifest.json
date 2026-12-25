@@ -14,7 +14,7 @@
     "ja": "フォルダ一括作成",
     "ko": "폴더 일괄 생성"
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "DirDeck",
   "summary": "Create up to 500 folders from pasted lists, multi-column CSV/Excel, or saved templates.",
   "localizedSummary": {

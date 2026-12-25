@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DirDeck Plugin Validator, Packager, and Starter Scaffold CLI.
+"""DirDeck Plugin Validator, Packager, Offline Test Harness, and Starter Scaffold CLI.
 
 Stdlib-only Python 3 tool matching DirDeck's native PluginPackageInstaller and
 PluginManifest validation rules.
@@ -7,18 +7,23 @@ PluginManifest validation rules.
 Usage:
   pack_plugin.py --init <dir> [--id <id>] [--name <name>] [--template studio|form|instant]
   pack_plugin.py --validate <plugin_dir_or_ddplugin> [...]
+  pack_plugin.py --test <plugin_dir> [--fixture <dir>] [--command <id>]
   pack_plugin.py <plugin_dir> [-o <output_file_or_dir>]
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import ipaddress
 import json
 import os
 import re
+import shutil
 import stat
+import subprocess
 import sys
+import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,9 +38,12 @@ MAX_LOCALE_BYTES = 262_144            # 256 KiB
 MAX_TOTAL_EXTRACTED_BYTES = 33_554_432  # 32 MiB
 MAX_ENTRY_COUNT = 500
 MAX_COMMANDS = 32
+MAX_PREVIEW_PROVIDERS = 8
+MAX_PREVIEW_EXTENSIONS = 32
+MAX_MARKER_ITEMS = 16
 MAX_SELECTION_LIMIT = 1000
 MIN_TIMEOUT_SECONDS = 5
-MAX_TIMEOUT_SECONDS = 120
+MAX_TIMEOUT_SECONDS = 300
 
 PLUGIN_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$")
 COMMAND_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
@@ -46,6 +54,9 @@ ALLOWED_CATEGORIES = frozenset({"media", "text", "files", "dev", "utility"})
 ALLOWED_PERMISSIONS = frozenset({
     "files.read",
     "files.write",
+    "files.organize",
+    "files.modify",
+    "workspace.pick",
     "image.read",
     "canvas.render",
     "hash",
@@ -69,6 +80,11 @@ ALLOWED_FIELD_KINDS = frozenset({
     "colorPicker",
     "stepper",
     "note",
+    "button",
+    "password",
+    "chips",
+    "pathPicker",
+    "endpoint",
 })
 
 MACHO_MAGICS = frozenset({
@@ -338,6 +354,19 @@ def validate_manifest_dict(manifest: Any) -> list[str]:
             else:
                 permission_set.add(perm)
 
+    network_policy = manifest.get("networkPolicy")
+    allows_user_endpoint = False
+    if network_policy is not None:
+        if not isinstance(network_policy, dict):
+            errors.append("manifest.networkPolicy must be an object or null")
+        else:
+            for flag_key in ("allowUserConfiguredEndpoint", "allowUserLoopback"):
+                flag_val = network_policy.get(flag_key, False)
+                if not isinstance(flag_val, bool):
+                    errors.append(f"manifest.networkPolicy.{flag_key} must be a boolean")
+                elif flag_val:
+                    allows_user_endpoint = True
+
     allowed_domains = manifest.get("allowedDomains", [])
     if not isinstance(allowed_domains, list):
         errors.append("manifest.allowedDomains must be an array of HTTPS hostnames")
@@ -348,9 +377,9 @@ def validate_manifest_dict(manifest: Any) -> list[str]:
                     f"manifest.allowedDomains entry {dom!r} is invalid "
                     "(must be a valid HTTPS hostname or *.domain.tld; no IPs, localhost, schemes, or '*')"
                 )
-        if "network" in permission_set and len(allowed_domains) == 0:
+        if "network" in permission_set and len(allowed_domains) == 0 and not allows_user_endpoint:
             errors.append(
-                "manifest.allowedDomains must be non-empty when 'network' permission is requested"
+                "manifest.allowedDomains must be non-empty when 'network' permission is requested without networkPolicy"
             )
 
     timeout_seconds = manifest.get("timeoutSeconds")
@@ -364,9 +393,58 @@ def validate_manifest_dict(manifest: Any) -> list[str]:
 
     _validate_form_schema(manifest.get("settingsSchema"), "manifest.settingsSchema", errors)
 
-    commands = manifest.get("commands")
-    if not isinstance(commands, list) or not (1 <= len(commands) <= MAX_COMMANDS):
-        errors.append(f"manifest.commands must contain between 1 and {MAX_COMMANDS} commands")
+    contributions = manifest.get("contributions")
+    previews: list[Any] = []
+    if contributions is not None:
+        if not isinstance(contributions, dict):
+            errors.append("manifest.contributions must be an object or null")
+        else:
+            raw_previews = contributions.get("previews", [])
+            if raw_previews is not None:
+                if not isinstance(raw_previews, list):
+                    errors.append("manifest.contributions.previews must be an array")
+                else:
+                    previews = raw_previews
+                    if len(previews) > MAX_PREVIEW_PROVIDERS:
+                        errors.append(f"manifest.contributions.previews exceeds {MAX_PREVIEW_PROVIDERS} entries")
+                    if previews and "files.read" not in permission_set:
+                        errors.append("manifest.contributions.previews requires 'files.read' permission")
+                    seen_preview_ids: set[str] = set()
+                    for pi, prov in enumerate(previews):
+                        pprefix = f"manifest.contributions.previews[{pi}]"
+                        if not isinstance(prov, dict):
+                            errors.append(f"{pprefix} must be an object")
+                            continue
+                        pid = prov.get("id")
+                        if not isinstance(pid, str) or not COMMAND_ID_RE.match(pid):
+                            errors.append(f"{pprefix}.id must match ^[a-zA-Z0-9][a-zA-Z0-9._-]{{0,63}}$")
+                        elif pid in seen_preview_ids:
+                            errors.append(f"{pprefix}.id ({pid!r}) duplicates another preview provider id")
+                        else:
+                            seen_preview_ids.add(pid)
+                        pexts = prov.get("extensions")
+                        if (
+                            not isinstance(pexts, list)
+                            or not (1 <= len(pexts) <= MAX_PREVIEW_EXTENSIONS)
+                            or not all(
+                                isinstance(e, str) and e.strip() and "/" not in e and "\\" not in e for e in pexts
+                            )
+                        ):
+                            errors.append(
+                                f"{pprefix}.extensions must contain 1..{MAX_PREVIEW_EXTENSIONS} extension strings"
+                            )
+                        prio = prov.get("priority", 0)
+                        if not _is_strict_int(prio) or not (-100 <= prio <= 100):
+                            errors.append(f"{pprefix}.priority must be an integer between -100 and 100")
+                        max_mb = prov.get("maxFileMb", 32)
+                        if not _is_strict_int(max_mb) or not (1 <= max_mb <= 64):
+                            errors.append(f"{pprefix}.maxFileMb must be an integer between 1 and 64")
+
+    commands = manifest.get("commands", [])
+    if not isinstance(commands, list) or len(commands) > MAX_COMMANDS or (len(commands) == 0 and len(previews) == 0):
+        errors.append(
+            f"manifest.commands must contain between 1 and {MAX_COMMANDS} commands (or declare contributions.previews)"
+        )
     else:
         seen_cmd_ids: set[str] = set()
         for ci, cmd in enumerate(commands):
@@ -382,6 +460,10 @@ def validate_manifest_dict(manifest: Any) -> list[str]:
                 errors.append(f"{prefix}.id ({cid!r}) duplicates another command id")
             else:
                 seen_cmd_ids.add(cid)
+
+            group = cmd.get("group")
+            if group is not None and (not isinstance(group, str) or not COMMAND_ID_RE.match(group)):
+                errors.append(f"{prefix}.group must match ^[a-zA-Z0-9][a-zA-Z0-9._-]{{0,63}}$ or be null")
 
             title = cmd.get("title")
             if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
@@ -405,6 +487,10 @@ def validate_manifest_dict(manifest: Any) -> list[str]:
                     errors.extend(validate_relative_path(cicon_file, f"{prefix}.iconFile"))
                     if not cicon_file.lower().endswith(".svg"):
                         errors.append(f"{prefix}.iconFile must point to a .svg file")
+
+            accepts_drop = cmd.get("acceptsDroppedFiles", False)
+            if not isinstance(accepts_drop, bool):
+                errors.append(f"{prefix}.acceptsDroppedFiles must be a boolean")
 
             pres = cmd.get("presentation", "form")
             if pres not in ALLOWED_PRESENTATIONS:
@@ -444,6 +530,20 @@ def validate_manifest_dict(manifest: Any) -> list[str]:
                 isinstance(n, str) and n.strip() for n in fnames
             ):
                 errors.append(f"{prefix}.match.fileNames must be an array of filename strings")
+
+            for mkey in ("markerFiles", "markerDirectories"):
+                mvals = match.get(mkey, [])
+                if not isinstance(mvals, list) or len(mvals) > MAX_MARKER_ITEMS or not all(
+                    isinstance(n, str)
+                    and n.strip()
+                    and "/" not in n
+                    and "\\" not in n
+                    and ":" not in n
+                    and n not in (".", "..")
+                    and len(n.encode("utf-8")) <= 255
+                    for n in mvals
+                ):
+                    errors.append(f"{prefix}.match.{mkey} must be an array of <= {MAX_MARKER_ITEMS} simple names")
 
             min_sel = match.get("minSelection", 1)
             default_max = max(min_sel, 1) if _is_strict_int(min_sel) else 1
@@ -879,7 +979,7 @@ def init_plugin_scaffold(
 function buildReport(items) {
   return items.map(function (item) {
     dirdeck.checkCancelled();
-    var digest = dirdeck.hash.sha256File(item.path);
+    var digest = dirdeck.hash.digestFile("sha256", item.path);
     return item.name + "  (" + item.size + " bytes)\\n  SHA-256: " + digest;
   }).join("\\n\\n");
 }
@@ -917,7 +1017,7 @@ function buildReport(items, includeHash) {{
     dirdeck.checkCancelled();
     var line = item.name + " (" + item.size + " bytes)";
     if (includeHash) {{
-      line += "\\n  SHA-256: " + dirdeck.hash.sha256File(item.path);
+      line += "\\n  SHA-256: " + dirdeck.hash.digestFile("sha256", item.path);
     }}
     return line;
   }}).join("\\n\\n");
@@ -1024,10 +1124,259 @@ globalThis.dirdeckPlugin = {{
     return root
 
 
+def test_plugin_offline(
+    plugin_dir: Path,
+    fixture_dir: Path | None = None,
+    command_id: str | None = None,
+) -> dict[str, Any]:
+    """Validate and smoke-test a plugin offline inside macOS jsc (or node) with a Swift-faithful mock host."""
+    root = Path(plugin_dir)
+    validate_plugin_directory(root)
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    entry_js = (root / manifest.get("entry", "main.js")).read_text(encoding="utf-8")
+
+    jsc_path = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc")
+    if jsc_path.exists():
+        runner = [str(jsc_path)]
+        print_fn = "print"
+    elif shutil.which("node"):
+        runner = ["node"]
+        print_fn = "console.log"
+    else:
+        raise RuntimeError("Neither macOS jsc nor node is available to execute plugin tests.")
+
+    locale_table: dict[str, str] = {}
+    en_locale = root / "locales" / "en.json"
+    if en_locale.is_file():
+        locale_table = json.loads(en_locale.read_text(encoding="utf-8"))
+
+    items: list[dict[str, Any]] = []
+    file_texts: dict[str, str] = {}
+    file_hashes: dict[str, dict[str, str]] = {}
+    if fixture_dir is not None and fixture_dir.is_dir():
+        for fpath in sorted(fixture_dir.rglob("*")):
+            if fpath.is_file() and not fpath.name.startswith("."):
+                raw = fpath.read_bytes()
+                pstr = str(fpath.resolve())
+                ext = fpath.suffix.lstrip(".").lower()
+                items.append({
+                    "path": pstr,
+                    "name": fpath.name,
+                    "stem": fpath.stem,
+                    "extension": ext,
+                    "isDirectory": False,
+                    "size": len(raw),
+                })
+                try:
+                    file_texts[pstr] = raw.decode("utf-8")
+                except UnicodeDecodeError:
+                    file_texts[pstr] = ""
+                file_hashes[pstr] = {
+                    "md5": hashlib.md5(raw).hexdigest(),
+                    "sha1": hashlib.sha1(raw).hexdigest(),
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "sha384": hashlib.sha384(raw).hexdigest(),
+                    "sha512": hashlib.sha512(raw).hexdigest(),
+                }
+    else:
+        sample = "/mock/sample.txt"
+        sample_raw = b"Hello DirDeck"
+        items.append({
+            "path": sample,
+            "name": "sample.txt",
+            "stem": "sample",
+            "extension": "txt",
+            "isDirectory": False,
+            "size": len(sample_raw),
+        })
+        file_texts[sample] = "Hello DirDeck"
+        file_hashes[sample] = {
+            "md5": hashlib.md5(sample_raw).hexdigest(),
+            "sha1": hashlib.sha1(sample_raw).hexdigest(),
+            "sha256": hashlib.sha256(sample_raw).hexdigest(),
+            "sha384": hashlib.sha384(sample_raw).hexdigest(),
+            "sha512": hashlib.sha512(sample_raw).hexdigest(),
+        }
+
+    commands = manifest.get("commands") or []
+    previews = (manifest.get("contributions") or {}).get("previews") or []
+    chosen_cmd = command_id or (commands[0]["id"] if commands else None)
+    chosen_preview = previews[0]["id"] if (not chosen_cmd and previews) else None
+
+    harness = f"""
+"use strict";
+var _locale = {json.dumps(locale_table, ensure_ascii=False)};
+var _fileTexts = {json.dumps(file_texts, ensure_ascii=False)};
+var _fileHashes = {json.dumps(file_hashes, ensure_ascii=False)};
+var _items = {json.dumps(items, ensure_ascii=False)};
+var _store = Object.create(null);
+var _secrets = Object.create(null);
+var _staged = Object.create(null);
+globalThis.dirdeck = {{
+  checkCancelled: function () {{}},
+  log: function () {{}},
+  progress: function () {{}},
+  t: function (k, fb) {{ return Object.prototype.hasOwnProperty.call(_locale, k) ? _locale[k] : (fb !== undefined ? fb : k); }},
+  files: {{
+    stat: function (p) {{
+      var it = _items.find(function (x) {{ return x.path === p; }});
+      return it
+        ? {{ path: it.path, name: it.name, isDirectory: it.isDirectory, size: it.size, modifiedAt: "2026-01-01T00:00:00Z" }}
+        : {{ path: p, name: p.split("/").pop(), isDirectory: false, size: 0, modifiedAt: "2026-01-01T00:00:00Z" }};
+    }},
+    metadata: function (p) {{
+      var name = p.split("/").pop() || "";
+      var dot = name.lastIndexOf(".");
+      return {{
+        path: p, name: name, extension: dot > 0 ? name.slice(dot + 1).toLowerCase() : "",
+        isDirectory: false, isHidden: name.indexOf(".") === 0,
+        size: (_fileTexts[p] || "").length,
+        createdAt: "2026-01-01T00:00:00Z", modifiedAt: "2026-01-01T00:00:00Z",
+        uti: "public.plain-text", finderTags: [], rawFinderTags: []
+      }};
+    }},
+    readText: function (p) {{ return _fileTexts[p] || ""; }},
+    readBytesBase64: function () {{ return ""; }},
+    listDirectory: function () {{ return _items.map(function (x) {{ return Object.assign({{ relativePath: x.name }}, x); }}); }},
+    writeStagedText: function (rel, txt) {{ _staged[rel] = txt; return {{ stagedPath: "/mock/staged/" + rel, byteSize: txt.length }}; }},
+    writeStagedBytesBase64: function (rel, b64) {{ _staged[rel] = b64; return {{ stagedPath: "/mock/staged/" + rel, byteSize: b64.length }}; }},
+    copyToStaged: function (p, rel) {{ return {{ stagedPath: "/mock/staged/" + rel, byteSize: 16 }}; }},
+    searchContent: function () {{ return []; }}
+  }},
+  doc: {{
+    extractLayout: function (p) {{
+      var txt = _fileTexts[p] || "";
+      return {{
+        sourceKind: "pdf-text", pageCount: 1, hasTextLayer: txt.length > 0, text: txt,
+        pages: [{{ pageNumber: 1, width: 595, height: 842, blocks: txt ? [{{ text: txt, x: 0.05, y: 0.05, width: 0.9, height: 0.04 }}] : [] }}],
+        tables: []
+      }};
+    }}
+  }},
+  ocr: {{
+    recognize: function (p) {{
+      var txt = _fileTexts[p] || "";
+      return {{
+        sourceKind: "vision-ocr", pageCount: 1, hasTextLayer: txt.length > 0, text: txt,
+        pages: [{{ pageNumber: 1, width: 1000, height: 1000, blocks: txt ? [{{ text: txt, x: 0.05, y: 0.05, width: 0.9, height: 0.04, confidence: 0.98 }}] : [] }}]
+      }};
+    }}
+  }},
+  image: {{
+    info: function () {{ return {{ width: 1200, height: 800, pixelWidth: 1200, pixelHeight: 800, orientation: 1, format: "png", hasAlpha: false, byteSize: 4096, frameCount: 1, hasGPS: false }}; }},
+    palette: function () {{ return {{ colors: ["#4F46E5", "#0EA5E9"] }}; }},
+    transform: function (p, spec) {{ return {{ stagedPath: "/mock/staged/" + ((spec && spec.outputName) || "out.png"), width: 1200, height: 800, byteSize: 1024 }}; }}
+  }},
+  canvas: {{
+    render: function (spec) {{ return {{ stagedPath: "/mock/staged/" + ((spec && spec.outputFileName) || "canvas.png"), width: spec.width || 800, height: spec.height || 600, byteSize: 2048, format: spec.outputFormat || "png" }}; }},
+    measureText: function (spec) {{ return {{ width: (spec.text || "").length * ((spec.fontSize || 16) * 0.6), height: (spec.fontSize || 16) * 1.3, lineCount: 1 }}; }}
+  }},
+  pdf: {{
+    info: function () {{ return {{ pageCount: 1, isLocked: false, isEncrypted: false, allowsCopying: true, allowsPrinting: true, title: "", author: "", pageSizes: [{{ width: 595, height: 842 }}] }}; }},
+    merge: function () {{ return {{ stagedPath: "/mock/staged/merged.pdf", pageCount: 1, byteSize: 1024 }}; }},
+    split: function () {{ return {{ outputs: [{{ stagedPath: "/mock/staged/part-1.pdf", name: "part-1.pdf", pageCount: 1, byteSize: 512 }}] }}; }},
+    extractPages: function () {{ return {{ stagedPath: "/mock/staged/extracted.pdf", pageCount: 1, byteSize: 512 }}; }},
+    compress: function () {{ return {{ stagedPath: "/mock/staged/compressed.pdf", pageCount: 1, sourceByteSize: 1024, byteSize: 512, didReduceSize: true }}; }},
+    rotate: function () {{ return {{ stagedPath: "/mock/staged/rotated.pdf", pageCount: 1, byteSize: 512 }}; }},
+    toImages: function () {{ return {{ pageCount: 1, byteSize: 512, images: [{{ stagedPath: "/mock/staged/page-1.jpg", name: "page-1.jpg", byteSize: 512 }}] }}; }},
+    fromImages: function () {{ return {{ stagedPath: "/mock/staged/images.pdf", pageCount: 1, byteSize: 512 }}; }},
+    watermark: function () {{ return {{ stagedPath: "/mock/staged/watermarked.pdf", pageCount: 1, byteSize: 512 }}; }}
+  }},
+  media: {{
+    info: function (p) {{ return {{ path: p, durationSeconds: 10, width: 1920, height: 1080, fps: 30, hasAudio: true, hasVideo: true }}; }},
+    extractFrames: function () {{ return {{ frames: [{{ stagedPath: "/mock/staged/frame-1.jpg", timestamp: 5, width: 640, height: 360, byteSize: 1024 }}] }}; }},
+    extractAudio: function () {{ return {{ stagedPath: "/mock/staged/audio.m4a", name: "audio.m4a", byteSize: 1024 }}; }}
+  }},
+  convert: {{
+    formats: function () {{ return {{ sourceFormat: "png", category: "image", targets: ["jpg", "webp", "heic"] }}; }},
+    run: function (p, target) {{ return {{ stagedPath: "/mock/staged/converted." + target, name: "converted." + target, byteSize: 1024 }}; }}
+  }},
+  archive: {{
+    list: function () {{ return {{ totalEntries: 0, entries: [] }}; }},
+    extract: function () {{ return {{ directory: "/mock/staged/unzip", files: [] }}; }},
+    create: function () {{ return {{ stagedPath: "/mock/staged/archive.zip", entryCount: 1, byteSize: 512 }}; }}
+  }},
+  hash: {{
+    digest: function (algo, txt) {{ return String(algo || "sha256").toLowerCase() + ":" + String(txt || "").length; }},
+    digestFile: function (algo, p) {{
+      var a = String(algo || "sha256").toLowerCase().replace(/-/g, "");
+      return (_fileHashes[p] && _fileHashes[p][a]) || (a + ":mock");
+    }}
+  }},
+  folder: {{ diff: function () {{ return {{ leftOnly: 0, rightOnly: 0, updates: 0, conflicts: 0, unchanged: 0, items: [] }}; }} }},
+  workspace: {{ pickDirectory: function () {{ return null; }}, pickFiles: function () {{ return []; }}, reveal: function () {{ return true; }}, openFolder: function () {{ return true; }} }},
+  clipboard: {{ readText: function () {{ return ""; }}, writeText: function () {{ return true; }}, writeImage: function () {{ return true; }} }},
+  storage: {{
+    get: function (k) {{ return Object.prototype.hasOwnProperty.call(_store, k) ? _store[k] : null; }},
+    set: function (k, v) {{ _store[k] = v; }},
+    remove: function (k) {{ delete _store[k]; }},
+    keys: function (prefix) {{ return Object.keys(_store).filter(function (k) {{ return !prefix || k.indexOf(prefix) === 0; }}); }}
+  }},
+  secrets: {{
+    get: function (k) {{ return Object.prototype.hasOwnProperty.call(_secrets, k) ? _secrets[k] : null; }},
+    set: function (k, v) {{ _secrets[k] = v; }},
+    remove: function (k) {{ delete _secrets[k]; }}
+  }},
+  http: {{
+    request: function () {{ return {{ status: 200, headers: {{}}, bodyText: "{{}}", bodyBase64: null }}; }},
+    uploadFile: function () {{ return {{ status: 200, headers: {{}}, bodyText: "{{}}", bodyBase64: null }}; }},
+    downloadToStaged: function (req) {{ return {{ status: 200, headers: {{}}, stagedPath: "/mock/staged/" + ((req && req.relativePath) || "download.bin"), byteSize: 16 }}; }}
+  }}
+}};
+{entry_js}
+var summary = {{ pluginId: {json.dumps(manifest["id"])}, ok: false }};
+var cmdId = {json.dumps(chosen_cmd)};
+var previewId = {json.dumps(chosen_preview)};
+if (cmdId) {{
+  var ctx = {{ invocationId: "test-1", pluginId: summary.pluginId, commandId: cmdId, locale: "en", appearance: "dark", targetDirectory: "/mock", items: _items, settings: {{}}, values: {{}} }};
+  var prep = globalThis.dirdeckPlugin.prepare(ctx);
+  if (!prep || typeof prep !== "object" || !prep.mode) throw new Error("prepare() must return an object with mode");
+  summary.commandId = cmdId;
+  summary.mode = prep.mode;
+  summary.prepareTitle = prep.title || "";
+  if (typeof globalThis.dirdeckPlugin.renderPreview === "function" && prep.mode !== "instant") {{
+    var prev = globalThis.dirdeckPlugin.renderPreview(Object.assign({{}}, ctx, {{ values: prep.initialValues || {{}} }}));
+    summary.renderedPreviewKind = (prev && prev.preview && prev.preview.kind) || null;
+  }}
+  if (typeof globalThis.dirdeckPlugin.handleAction === "function") {{
+    var firstAction = (prep.actions && prep.actions[0] && prep.actions[0].id) || "run";
+    var act = globalThis.dirdeckPlugin.handleAction(Object.assign({{}}, ctx, {{ actionId: firstAction, values: prep.initialValues || {{}} }}));
+    if (!act || typeof act !== "object" || typeof act.ok !== "boolean") throw new Error("handleAction() must return {{ ok: boolean }}");
+    summary.actionId = firstAction;
+    summary.actionOk = act.ok;
+  }}
+  summary.ok = true;
+}} else if (previewId) {{
+  var openRes = globalThis.dirdeckPlugin.previewOpen({{ providerId: previewId, file: _items[0], locale: "en" }});
+  if (!openRes || typeof openRes.pageCount !== "number") throw new Error("previewOpen() must return pageCount");
+  var pageRes = globalThis.dirdeckPlugin.previewRender({{ providerId: previewId, locale: "en", file: _items[0], pageIndex: 0, targetWidth: 800, targetHeight: 600 }});
+  if (!pageRes || (!pageRes.stagedImagePath && !pageRes.canvas)) throw new Error("previewRender() must return stagedImagePath or canvas");
+  summary.previewId = previewId;
+  summary.pageCount = openRes.pageCount;
+  summary.renderedKind = pageRes.stagedImagePath ? "stagedImagePath" : "canvas";
+  summary.ok = true;
+}}
+{print_fn}(JSON.stringify(summary));
+"""
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+        tf.write(harness)
+        script_path = Path(tf.name)
+    try:
+        proc = subprocess.run(runner + [str(script_path)], capture_output=True, text=True, timeout=30)
+    finally:
+        script_path.unlink(missing_ok=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Plugin JS test failed:\n{proc.stderr or proc.stdout}")
+    lines = [ln for ln in proc.stdout.strip().splitlines() if ln.strip()]
+    if not lines:
+        raise RuntimeError("Plugin JS test produced no JSON output")
+    return json.loads(lines[-1])
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pack_plugin.py",
-        description="Validate, scaffold, and package DirDeck plugins (.ddplugin).",
+        description="Validate, test, scaffold, and package DirDeck plugins (.ddplugin).",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -1041,6 +1390,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="Validate one or more plugin directories or .ddplugin archives without packing.",
     )
+    mode.add_argument(
+        "--test",
+        metavar="DIR",
+        help="Validate and smoke-test a plugin offline in jsc/node with a mock DirDeck host.",
+    )
     parser.add_argument(
         "plugin_dir",
         nargs="?",
@@ -1052,6 +1406,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="Output .ddplugin file path or destination directory (default: current directory).",
     )
+    parser.add_argument("--fixture", metavar="DIR", help="Fixture files directory when using --test.")
+    parser.add_argument("--command", metavar="ID", help="Specific command ID to run when using --test.")
     parser.add_argument("--id", dest="plugin_id", help="Plugin ID when using --init.")
     parser.add_argument("--name", dest="plugin_name", help="Display name when using --init.")
     parser.add_argument(
@@ -1089,6 +1445,15 @@ def main(argv: Iterable[str] | None = None) -> int:
                     f"OK {report.plugin_id}@{report.version} "
                     f"({report.command_count} command(s), {report.file_count} file(s), {report.total_bytes} bytes)"
                 )
+            return 0
+
+        if args.test:
+            summary = test_plugin_offline(
+                Path(args.test),
+                fixture_dir=Path(args.fixture) if args.fixture else None,
+                command_id=args.command,
+            )
+            print(json.dumps(summary, ensure_ascii=False))
             return 0
 
         if args.plugin_dir:

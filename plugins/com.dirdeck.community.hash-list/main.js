@@ -32,7 +32,7 @@
     if (/[\\\r\n]/.test(item.name)) {
       throw new Error(t("error.badFileName", "Unsupported characters in file name."));
     }
-    var digest = dirdeck.hash.sha256File(item.path).toLowerCase();
+    var digest = dirdeck.hash.digestFile("sha256", item.path).toLowerCase();
     hashCache[item.path] = digest;
     return digest;
   }

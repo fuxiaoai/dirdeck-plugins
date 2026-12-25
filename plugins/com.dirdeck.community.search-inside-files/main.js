@@ -174,7 +174,7 @@
     }
     try {
       var text = candidate.isOffice
-        ? dirdeck.files.documentText(candidate.path)
+        ? (dirdeck.doc.extractLayout(candidate.path, { includeBlocks: false }).text || "")
         : dirdeck.files.readText(candidate.path, MAX_TEXT_BYTES);
       if (typeof text !== "string" || (!candidate.isOffice && isLikelyBinary(text))) {
         textCache[candidate.path] = null;

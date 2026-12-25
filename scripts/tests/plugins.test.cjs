@@ -30,10 +30,6 @@ function loadPlugin(slug, options = {}) {
         if (!(path in files)) throw new Error('Missing file ' + path);
         return files[path];
       },
-      documentText: path => {
-        if (!(path in docs)) throw new Error('Missing doc ' + path);
-        return docs[path];
-      },
       listDirectory: (path, opts) => {
         const list = dirs[path] || [];
         return list.filter(e => {
@@ -47,9 +43,16 @@ function loadPlugin(slug, options = {}) {
         return {stagedPath: '/staging/' + rel, byteSize: Buffer.byteLength(text)};
       }
     },
+    doc: {
+      extractLayout: path => {
+        if (!(path in docs)) throw new Error('Missing doc ' + path);
+        const text = String(docs[path] ?? '');
+        return {sourceKind: 'pdf-text', pageCount: 1, hasTextLayer: Boolean(text), text, pages: []};
+      }
+    },
     hash: {
-      sha256File: path => crypto.createHash('sha256').update(files[path] ?? '').digest('hex'),
-      sha256Text: text => crypto.createHash('sha256').update(text).digest('hex')
+      digest: (algorithm, text) => crypto.createHash(String(algorithm || 'sha256').toLowerCase()).update(text).digest('hex'),
+      digestFile: (algorithm, path) => crypto.createHash(String(algorithm || 'sha256').toLowerCase()).update(files[path] ?? '').digest('hex')
     },
     image: {
       info: path => images[path] || {width: 800, height: 600, format: 'png', hasAlpha: false, byteSize: 1024}
