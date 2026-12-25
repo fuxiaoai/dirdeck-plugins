@@ -1,20 +1,28 @@
-# DirDeck 2.5 Plugin Open Capability & Developer Guide
+# DirDeck Plugin Open Capability & Developer Guide
+
+**English** · [简体中文](PLUGIN_DEVELOPER_GUIDE_ZH.md)
+
+[Official Website](https://dirdeck.com) · [Plugin Marketplace](https://dirdeck.com/plugins/) · [AI Agent Spec](AGENT_INTEGRATION_SPEC.md) · [TypeScript Types](dirdeck-plugin.d.ts)
 
 > Build native macOS file workflows, batch review studios, document/OCR pipelines, and stateless file previewers for **DirDeck** using plain JavaScript (isolated sandboxed `JavaScriptCore`) + declarative JSON UI — **zero WebView, zero bundler, zero runtime overhead when disabled**.
->
-> - **AI / Agent Master Spec (Single-File Contract)**: [AGENT_INTEGRATION_SPEC.md](AGENT_INTEGRATION_SPEC.md) ([Raw](https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md))
-> - **TypeScript Definitions (`1:1` with Swift Runtime)**: [dirdeck-plugin.d.ts](dirdeck-plugin.d.ts) ([Raw](https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts))
-> - **中文文档**：[DirDeck 2.5 插件开发与开放能力接入指南](PLUGIN_DEVELOPER_GUIDE_ZH.md)
 
 ---
 
 ## One-Sentence Prompt for Your AI / Agent
 
-Paste this single sentence into **Claude Code, Cursor, Codex, Antigravity, OpenClaw**, or any coding Agent to generate, validate, and offline-test a complete DirDeck 2.5 local plugin in one shot (no repo fork or PR required):
+Paste this single sentence into **Claude Code, Cursor, Codex, Antigravity, OpenClaw**, or any coding Agent and replace `<describe your plugin workflow>` with your task (no repo fork or PR required):
 
 ```text
-Read https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md and https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts, build a DirDeck 2.5 local plugin for "<describe your file workflow, e.g., extract fields from PDF/OFD/scanned invoices, preview edits in a diffCard table, and batch-rename with Undo>" with complete manifest.json, main.js, and locales, and verify it locally with pack_plugin.py --validate and --test.
+Read https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md and https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts, build a DirDeck local plugin for "<describe your plugin workflow>", generate complete manifest.json, main.js, and locale files, and verify it offline with pack_plugin.py --validate and --test.
 ```
+
+**Sample placeholder ideas**:
+- **Invoice extraction & filing**: extract buyer, date, and total from PDF/OFD/scanned images via layout + Vision OCR, review in `diffCard`, and batch rename or move into monthly folders with Undo.
+- **Folder hierarchy & manifest export**: recursively walk a folder to generate an ASCII tree, clean path list, or CSV asset manifest with file sizes and SHA-256 digests.
+- **PDF batch toolkit**: merge PDFs or images, split by page ranges, compress, or stamp tiled vector text watermarks.
+- **Video contact sheet & audio**: sample keyframes into a `gallery`, compose a Canvas v2 contact sheet, or extract M4A audio.
+- **Image compression & PII mosaic**: batch convert/compress, strip GPS EXIF, and pixelate Vision-OCR-detected sensitive regions in place with Undo backup.
+- **Local AI organizer / custom previewer**: call a user-configured Ollama / LM Studio or OpenAI-compatible HTTPS endpoint to tag documents, or render a stateless file previewer for a custom extension.
 
 ---
 
@@ -36,7 +44,7 @@ Read https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_
 
 ## 1. Architecture & Zero-Cost Guarantee
 
-DirDeck 2.5 splits plugin execution into a **pure-Swift native host** and an **on-demand isolated sandboxed `JavaScriptCore` helper (`DirDeckPluginRunner`)**:
+DirDeck splits plugin execution into a **pure-Swift native host** and an **on-demand isolated sandboxed `JavaScriptCore` helper (`DirDeckPluginRunner`)**:
 
 - **Zero `JavaScriptCore` in main app & zero cost when OFF**: Neither `DirDeck.app` nor `DirDeckCore.framework` links `JavaScriptCore`. When Custom Plugins is OFF, DirDeck skips plugin discovery, spawns zero helpers, and adds zero memory or launch latency.
 - **Synchronous JS orchestration, zero-copy native execution**: Plugin scripts remain small, deterministic, synchronous JavaScript. Heavy work (PDF/OFD/DOCX/XLSX/EPUB layout extraction, on-device Apple Vision OCR, PDF manipulation, CoreGraphics/CoreImage transforms, AVFoundation frame/audio extraction, in-process zlib archives, atomic renames/moves) runs natively on disk paths inside the host without copying binary payloads through JS memory.
@@ -99,7 +107,7 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 
 ## 4. `manifest.json` Contract (`schemaVersion: 1`)
 
-See [`dirdeck-plugin.d.ts`](dirdeck-plugin.d.ts) for every field type. Key 2.5 capabilities:
+See [`dirdeck-plugin.d.ts`](dirdeck-plugin.d.ts) for every field type. Key manifest capabilities:
 
 ```json
 {
@@ -188,7 +196,7 @@ Assign `globalThis.dirdeckPlugin = { ... }`. **Every hook must return synchronou
 
 ### 6.1 16 Native Form Field Kinds
 - Classic fields: `segmented`, `select`, `slider`, `toggle`, `text`, `multiline`, `number`, `colorSwatch`, `colorPicker`, `stepper`, `note`.
-- **2.5 interactive fields**:
+- **Interactive & credential fields**:
   - `button`: inline trigger (`actionId`, `systemImage`) invoking `handleAction(ctx)`.
   - `password`: secure input bound to macOS Keychain via `bindSecretKey`.
   - `chips`: editable `string[]` token/tag list.

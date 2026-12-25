@@ -1,27 +1,25 @@
-# Contributing & Integration Guide · 插件接入与贡献规范
+# Contributing & Marketplace Submission Guide
 
-> **🚀 一句话让你的 AI / Agent 完成插件接入**：
-> `请阅读 https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md 和 https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts ，严格按 DirDeck 2.5 插件开放能力规范帮我开发一个本地插件，实现「<替换为你的需求>」，输出完整的 manifest.json、main.js 和 locales，并通过 pack_plugin.py --validate 与 --test 离线验收。`
->
-> - **AI / Agent Master Spec**: [docs/AGENT_INTEGRATION_SPEC.md](docs/AGENT_INTEGRATION_SPEC.md) · **TypeScript Types**: [docs/dirdeck-plugin.d.ts](docs/dirdeck-plugin.d.ts)
-> - **Full Human Guides**: [中文开发接入指南](docs/PLUGIN_DEVELOPER_GUIDE_ZH.md) · [English Developer Guide](docs/PLUGIN_DEVELOPER_GUIDE.md)
-> - **Web Gallery**: https://dirdeck.com/plugins/#contribute
->
-> **Private / Local Plugins（本地私有插件）**：For personal or internal team use, you do **not** need a fork or PR. Just keep `manifest.json` + `main.js` (no `preview.png` needed, any folder name works) and load a local folder, `.ddplugin`, or `.zip` via **Settings → Advanced Features → Custom Plugins → Install Local…** (or drag and drop).
+**English** · [简体中文](CONTRIBUTING.zh-CN.md)
+
+[Official Website](https://dirdeck.com) · [Plugin Marketplace](https://dirdeck.com/plugins/) · [AI Agent Spec](docs/AGENT_INTEGRATION_SPEC.md) · [TypeScript Types](docs/dirdeck-plugin.d.ts) · [Developer Guide](docs/PLUGIN_DEVELOPER_GUIDE.md)
+
+> [!NOTE]
+> **Building a private or team-internal plugin?** You do **not** need to fork this repository or open a pull request. Only `manifest.json` + `main.js` are required (no `preview.png`, any folder name works), and you can load a local folder, `.ddplugin`, or `.zip` directly via **Settings → Advanced Features → Custom Plugins → Install Local…** (or drag and drop).
 
 ---
 
-## 1. Prerequisites · 环境准备
+## 1. Prerequisites
 
-- **Python 3.10+**（`scripts/pack_plugin.py` 仅依赖标准库，零外部依赖）
-- **Node.js 22+**（用于 `node --check` 语法检查、`scripts/check-load.cjs` 无宿主加载校验与单测）
-- **DirDeck 2.5 官网版（Website Edition）**（用于真机加载、Undo 撤销与交互验收）
+- **Python 3.10+** (`scripts/pack_plugin.py` uses Python's standard library only)
+- **Node.js 22+** (for `node --check`, `scripts/check-load.cjs`, and functional tests)
+- **DirDeck Website Edition** (for native loading, interactive review, and `⌘Z` Undo testing)
 
 ---
 
-## 2. Standard Plugin Layout · 标准目录与文件白名单
+## 2. Standard Directory Layout & CI File Allowlist
 
-Choose a unique reverse-domain plugin ID (e.g. `org.example.my-tool`). **For public marketplace PRs, the folder name under `plugins/` must exactly match `manifest.json`'s `id`.**
+Choose a unique reverse-domain plugin ID (for example `org.example.my-tool`). **For marketplace PRs, the folder name under `plugins/` must match `manifest.json`'s `id` exactly.**
 
 ```text
 plugins/<plugin-id>/
@@ -32,16 +30,17 @@ plugins/<plugin-id>/
   menu-icon.svg        # Optional ("menuIconFile": "menu-icon.svg", monochrome static SVG, <= 32 KiB)
   icons/*.svg          # Optional per-command monochrome SVGs (<= 32 KiB each)
   locales/*.json       # Optional flat localization maps (en.json, zh-Hans.json, ..., <= 256 KiB each)
-  README.md            # Recommended short overview, permissions, and manual test steps (not packaged)
+  README.md            # Recommended overview, permissions, and manual test steps (excluded from .ddplugin)
 ```
 
-> **Strict File Allowlist（CI 强制校验）**：除了上述白名单文件（以及可选 `tests/` 目录与 `README.md`），任何未声明文件、隐藏文件、符号链接、原生 Mach-O / 二进制可执行文件都会被 `scripts/build_catalog.py` 直接拒绝。单个解包后总体积上限 `32 MiB`、最多 `500` 个条目。
+> [!IMPORTANT]
+> Any undeclared file, hidden file, symlink, path traversal, or native Mach-O binary is rejected by `scripts/build_catalog.py`. Extracted size must stay `<= 32 MiB` and `<= 500` entries.
 
 ---
 
-## 3. Step-by-Step Workflow · 完整接入与提交流程
+## 3. Step-by-Step Submission Workflow
 
-### Step 1 — Scaffold your plugin · 生成脚手架
+### Step 1 — Scaffold or Generate with an AI Agent
 
 ```bash
 python3 scripts/pack_plugin.py --init plugins/org.example.my-tool \
@@ -50,53 +49,36 @@ python3 scripts/pack_plugin.py --init plugins/org.example.my-tool \
   --template studio
 ```
 
-`--template` supports `studio` (live preview + inspector), `form` (parameter dialog), or `instant` (one-click action). You can also export a starter folder inside DirDeck via **Settings → Advanced Features → Custom Plugins → ⋯ → Export Starter Template…** (`设置 → 高级功能 → 自定义插件 → ⋯ → 导出插件模板…`).
+Or paste the one-sentence Agent prompt from [`README.md`](README.md#build-a-plugin-in-one-sentence-with-your-ai-agent) into your coding Agent.
 
-### Step 2 — Implement within DirDeck 2.5 security boundaries · 编写逻辑并遵守安全红线
+### Step 2 — Follow Runtime & Security Boundaries
 
-- Use `globalThis.dirdeck.*` 2.5 host APIs only (`docs/dirdeck-plugin.d.ts`); hooks must return **synchronously** inside Apple `JavaScriptCore`.
-- **Strictly forbidden in `main.js`**: `eval(`, `Function(`, `require(`, `import(`, `fetch(`, `XMLHttpRequest(`, `WebSocket(`, `process.`, `Deno.`, `Bun.`, shell commands, tracking/telemetry, obfuscated code, embedded secrets, or personal data.
-- Request **only essential permissions** from the **13-permission allowlist**:
+- Use `globalThis.dirdeck.*` APIs only ([`docs/dirdeck-plugin.d.ts`](docs/dirdeck-plugin.d.ts)); every hook must return **synchronously** inside Apple `JavaScriptCore`.
+- **Forbidden in `main.js`**: `eval(`, `Function(`, `require(`, `import(`, `fetch(`, `XMLHttpRequest(`, `WebSocket(`, `process.`, `Deno.`, `Bun.`, shell execution, telemetry, obfuscation, embedded secrets, or personal data.
+- Request only the minimal permissions needed from the **13-permission allowlist**:
   `files.read`, `files.write`, `files.organize`, `files.modify`, `workspace.pick`, `image.read`, `canvas.render`, `hash`, `clipboard.read`, `clipboard.write`, `storage`, `secrets`, `network`.
-- When requesting `network`, either declare exact HTTPS hostnames in `allowedDomains`, or declare `networkPolicy` (`allowUserConfiguredEndpoint` / `allowUserLoopback`) paired with a `settingsSchema` field of `kind: "endpoint"`.
-- Return **at most one** atomic mutation array (`outputs`, `createFolders`, `renames`, `moves`, `replacements`, `tagUpdates`) per `handleAction()` call so `⌘Z` Undo remains unambiguous.
-- Call `dirdeck.checkCancelled()` inside loops and keep `renderPreview()` strictly pure/read-only.
+- If requesting `network`, declare exact HTTPS hostnames in `allowedDomains` or declare `networkPolicy` (`allowUserConfiguredEndpoint` / `allowUserLoopback`) paired with a `settingsSchema` field of `kind: "endpoint"`.
+- Return **at most one** atomic mutation array (`outputs`, `createFolders`, `renames`, `moves`, `replacements`, `tagUpdates`) per `handleAction()` call.
+- Call `dirdeck.checkCancelled()` inside loops and keep `renderPreview()` strictly read-only.
 
-### Step 3 — Prepare artwork & monochrome SVG · 准备图标与预览图
+### Step 3 — Prepare Artwork & Monochrome SVG
 
-1. **`icon.png`** (`"iconFile": "icon.png"`):
-   - Square static 8-bit RGB/RGBA PNG, **128–1024 px** (recommend **512×512**), `<= 512 KiB`, non-interlaced, **zero metadata chunks** (only `IHDR`, optional `sRGB`, `IDAT`, `IEND`). Shipped inside `.ddplugin`.
-2. **`preview.png`** (`"previewFile": "preview.png"`):
-   - Distinct from `icon.png`, square static 8-bit RGB/RGBA PNG, **320–1024 px** (recommend **640×640**), `<= 512 KiB`, zero metadata.
-   - Show realistic usage with **100% invented/fictional file names and data** (no personal paths, real accounts, or copyrighted art). Published separately alongside the catalog for pre-install preview.
-3. **`menu-icon.svg`** (`"menuIconFile": "menu-icon.svg"`, optional per-command `"iconFile": "icons/..."`):
-   - Monochrome static vector SVG, UTF-8, `<= 32 KiB`, valid 4-number `viewBox` (e.g. `0 0 24 24`).
-   - Allowed tags only: `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon` (max 256 elements, nesting depth ≤ 16).
-   - No `<!DOCTYPE`, `<!ENTITY`, `<script>`, `<foreignObject>`, `<iframe>`, `url(`, `xlink:href`, `javascript:`, or `on*` attributes.
+1. **`icon.png`** (`"iconFile": "icon.png"`): square static 8-bit RGB/RGBA PNG, **128–1024 px** (recommend **512×512**), `<= 512 KiB`, non-interlaced, zero metadata chunks (`IHDR`, optional `sRGB`, `IDAT`, `IEND`). Bundled inside `.ddplugin`.
+2. **`preview.png`** (`"previewFile": "preview.png"`): distinct from `icon.png`, square static 8-bit RGB/RGBA PNG, **320–1024 px** (recommend **640×640**), `<= 512 KiB`, zero metadata, using **100% fictional filenames and sample data**. Published alongside the catalog, not bundled inside `.ddplugin`.
+3. **`menu-icon.svg`** (`"menuIconFile": "menu-icon.svg"`, optional per-command `"iconFile"`): static monochrome vector SVG, UTF-8, `<= 32 KiB`, 4-number `viewBox`, allowed geometric elements only (`svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`), zero scripts, `url(`, external references, or event handlers.
 
-### Step 4 — Validate, offline-test & verify in DirDeck · 本地校验、离线单测与真机试跑
+### Step 4 — Validate, Offline-Test & Verify in DirDeck
 
 ```bash
-# 1. Manifest, permissions, file layout, Mach-O, symlink, PNG & SVG checks
 python3 scripts/pack_plugin.py --validate plugins/org.example.my-tool
-
-# 2. JS syntax check & isolated no-host load check
 node --check plugins/org.example.my-tool/main.js
 node scripts/check-load.cjs < plugins/org.example.my-tool/main.js
-
-# 3. Offline mock-host smoke test in macOS jsc / Node
 python3 scripts/pack_plugin.py --test plugins/org.example.my-tool --fixture ./fixtures
-
-# 4. Optional: pack a standalone .ddplugin archive
-python3 scripts/pack_plugin.py plugins/org.example.my-tool -o dist
 ```
 
-Then verify in **DirDeck Website Edition**:
-1. Open **Settings → Advanced Features → Custom Plugins** (`设置 → 高级功能 → 自定义插件`) and turn on **Custom Plugins**.
-2. Click **Install Local…** (`安装本地插件…`) — or drag and drop `plugins/org.example.my-tool` (or `.ddplugin` / `.zip`) onto the list.
-3. Confirm permissions, test normal, cancellation, Undo (`⌘Z`), and empty/error paths from **File Toolbox** (`文件工具箱`) and **Top Action Bar** (`顶部操作栏`), and inspect **Plugin Logs** for errors.
+Then verify in **DirDeck Website Edition** (**Settings → Advanced Features → Custom Plugins → Install Local…** or drag and drop): confirm permissions, exercise normal, cancel, empty/error, and `⌘Z` Undo paths, and check **Plugin Logs**.
 
-### Step 5 — Run full catalog verification (optional) · 全量目录构建自检
+### Step 5 — Optional Full Catalog Verification
 
 ```bash
 python3 -m venv .venv
@@ -106,18 +88,15 @@ python3 -m venv .venv
 node --test scripts/tests/plugins.test.cjs
 ```
 
-Tests generate disposable signing keys in memory and require no publication credentials.
+### Step 6 — Open One Clean Pull Request
 
-### Step 6 — Submit one clean Pull Request · 提交单个干净 PR
-
-- Target **`main`** and touch **only** files inside `plugins/<your-plugin-id>/` (PR CI rejects edits outside your plugin folder).
-- **Version bump rule**: whenever any packaged file inside your plugin changes, increment the 3-part SemVer `version` in `manifest.json` (`major.minor.patch`).
-- Fill out the PR template completely: purpose, minimal permissions, `allowedDomains` / `networkPolicy`, test steps, limits, and failure handling.
-- Once reviewed and merged to `main`, GitHub Actions automatically builds, signs (`Ed25519`), and publishes your plugin to https://dirdeck.com/plugins/.
+- Target `main` and modify **only** files inside `plugins/<your-plugin-id>/`.
+- Whenever packaged files change, increment the 3-part SemVer `version` in `manifest.json` (`major.minor.patch`).
+- Fill in the PR description with purpose, permissions, `allowedDomains`/`networkPolicy`, test steps, and edge cases.
+- Once reviewed and merged to `main`, GitHub Actions automatically packs, signs (`Ed25519`), and publishes to https://dirdeck.com/plugins/.
 
 ---
 
-## Security Disclosure · 安全问题报告
+## Security Disclosure
 
-Report sensitive security issues privately through the repository's GitHub **Security** tab instead of opening a public issue.
-敏感安全问题请通过 GitHub 仓库的 **Security** 页面私下报告，切勿直接发公开 Issue。
+Please report sensitive security issues privately through GitHub's **Security** tab instead of opening a public issue.

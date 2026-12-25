@@ -1,4 +1,4 @@
-// DirDeck 2.5 Official Plugin Platform TypeScript Definitions (schemaVersion: 1)
+// DirDeck Official Plugin Platform TypeScript Definitions (schemaVersion: 1)
 // Source of truth: synced 1:1 with DirDeck Core Swift runtime (PluginWire, PluginManifest,
 // PluginUIModels, PluginToolboxBridge, PluginDocumentLayoutAndOCR, PluginCanvasModels, PluginNetworkClient).
 // Reference in JS/TS editors with: /// <reference path="./dirdeck-plugin.d.ts" />

@@ -1,21 +1,26 @@
-# DirDeck 2.5 Plugin Open Capability Spec (AI / Agent Master Reference)
+# DirDeck Plugin Open Capability Spec (AI / Agent Master Reference)
 
-> **Single-file machine-readable contract** for building, validating, and testing **DirDeck 2.5** native macOS plugins.
-> - **TypeScript Types (exact 1:1 with Swift runtime)**: `https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts`
+> **Single-file machine-readable contract** for building, validating, and testing **DirDeck** (`schemaVersion: 1`) native macOS plugins.
+> - **Official Website**: `https://dirdeck.com` · **Plugin Marketplace**: `https://dirdeck.com/plugins/`
+> - **TypeScript Types (1:1 with Swift runtime)**: `https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts`
 > - **Validator & Offline Test CLI**: `https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/scripts/pack_plugin.py`
-> - **Human Guides**: [中文完整指南](PLUGIN_DEVELOPER_GUIDE_ZH.md) · [English Developer Guide](PLUGIN_DEVELOPER_GUIDE.md)
+> - **Human Guides**: [English](PLUGIN_DEVELOPER_GUIDE.md) · [简体中文](PLUGIN_DEVELOPER_GUIDE_ZH.md)
 
 ---
 
-## 0. One-Sentence Prompt for Your AI / Agent · 一句话发给你的 Agent 完成接入
+## 0. One-Sentence Prompt for Coding Agents
 
-**中文（直接复制发给 Claude Code / Cursor / Codex / Antigravity / OpenClaw 等任意 Agent）：**
+```text
+Read https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md and https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts, build a DirDeck local plugin for "<describe your plugin workflow>", generate complete manifest.json, main.js, and locale files, and verify it offline with pack_plugin.py --validate and --test.
+```
 
-> 请阅读 https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md 和 https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts ，严格按 DirDeck 2.5 插件开放能力规范帮我开发一个本地插件，实现「<在这里替换你的需求，例如：批量解析 PDF/OFD/扫描件发票字段，在交互列表里预览核对后按 购买方_日期_金额 重命名并支持一键撤销>」，输出完整的 manifest.json、main.js 和 locales，并通过 pack_plugin.py --validate 与 --test 离线验收。
-
-**English (paste directly into your coding Agent):**
-
-> Read https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/AGENT_INTEGRATION_SPEC.md and https://raw.githubusercontent.com/fuxiaoai/dirdeck-plugins/main/docs/dirdeck-plugin.d.ts, build a DirDeck 2.5 local plugin for "<describe your file workflow, e.g., extract fields from PDF/OFD/scanned invoices, preview edits in a diffCard table, and batch-rename with Undo>" with complete manifest.json, main.js, and locales, and verify it locally with pack_plugin.py --validate and --test.
+Sample workflow descriptions for `<describe your plugin workflow>`:
+- Extract buyer, date, and amount from PDF/OFD/scanned invoices via layout + Vision OCR, review in `diffCard` table, and batch rename or move into monthly folders with Undo.
+- Recursively extract a folder's hierarchy tree, path list, and CSV asset manifest with file sizes and SHA-256 digests.
+- Merge, split, compress, or stamp vector text watermarks onto selected PDFs.
+- Sample video frames into a selectable `gallery`, render a Canvas v2 contact sheet, or extract M4A audio.
+- Compress images, strip GPS metadata, and pixelate OCR-detected sensitive regions in place with Undo backup.
+- Call a user-configured local Ollama / LM Studio or HTTPS OpenAI-compatible endpoint to classify files and apply Finder tags, or register a stateless file previewer.
 
 ---
 
@@ -71,7 +76,7 @@ my-plugin/                       # Local install: any folder name. Marketplace P
 | `secrets` | Per-plugin macOS Keychain storage: `secrets.get/set/remove` + `password` field `bindSecretKey` |
 | `network` | SSRF-hardened `http.request`, `http.uploadFile`, `http.downloadToStaged` (requires `allowedDomains` OR `networkPolicy`) |
 
-### 3.2 Key Manifest Fields (2.5 Full Surface)
+### 3.2 Key Manifest Fields (Full Surface)
 
 ```json
 {
@@ -101,7 +106,7 @@ my-plugin/                       # Local install: any folder name. Marketplace P
         "fields": [
           { "id": "endpoint", "kind": "endpoint", "label": "API Base URL", "allowsLoopback": true, "placeholder": "http://127.0.0.1:11434/v1/chat/completions" },
           { "id": "apiKey", "kind": "password", "label": "API Key", "bindSecretKey": "ai_api_key" },
-          { "id": "model", "kind": "text", "label": "Model", "defaultValue": "qwen2.5:7b" }
+          { "id": "model", "kind": "text", "label": "Model", "defaultValue": "qwen3:8b" }
         ]
       }
     ]
@@ -155,7 +160,7 @@ my-plugin/                       # Local install: any folder name. Marketplace P
 
 ### 4.2 All 16 Form Field Kinds & 9 Preview Kinds
 
-- **16 Form Fields**: `segmented`, `select`, `slider`, `toggle`, `text`, `multiline`, `number`, `colorSwatch`, `colorPicker`, `stepper`, `note`, plus 2.5 additions: `button` (`actionId`, `systemImage`), `password` (`bindSecretKey` -> macOS Keychain), `chips` (`string[]` tag/token editor), `pathPicker` (`pickerMode: "directory"|"file"|"files"`, `allowedExtensions`), `endpoint` (`allowsLoopback`). Every field supports `visibleWhen: { field, equals?, notEquals?, inValues? }`.
+- **16 Form Fields**: `segmented`, `select`, `slider`, `toggle`, `text`, `multiline`, `number`, `colorSwatch`, `colorPicker`, `stepper`, `note`, `button` (`actionId`, `systemImage`), `password` (`bindSecretKey` -> macOS Keychain), `chips` (`string[]` tag/token editor), `pathPicker` (`pickerMode: "directory"|"file"|"files"`, `allowedExtensions`), `endpoint` (`allowsLoopback`). Every field supports `visibleWhen: { field, equals?, notEquals?, inValues? }`.
 - **9 Preview Kinds** (`preview.kind`):
   - `table` (`style: "table"` or `"diffCard"` — red `- fromLabel` / green `+ toLabel`, inline edit, checkable rows, filename collision check, search/filter bar, per-row `rowActions` eye/inspect buttons!)
   - `gallery` (selectable thumbnail grid for images / extracted video frames / PDF pages)
@@ -318,7 +323,7 @@ globalThis.dirdeckPlugin = {
 
 ## 7. Anti-Hallucination Checklist (Common Agent Pitfalls — DO NOT DO THESE)
 
-1. **DO NOT use removed v1 APIs**: `dirdeck.files.documentText`, `dirdeck.hash.sha256File`, `dirdeck.hash.sha256Text` do **not** exist in 2.5. Use `dirdeck.doc.extractLayout(path).text` and `dirdeck.hash.digestFile("sha256", path)` / `dirdeck.hash.digest("sha256", text)`.
+1. **DO NOT use removed legacy APIs**: `dirdeck.files.documentText`, `dirdeck.hash.sha256File`, `dirdeck.hash.sha256Text` do **not** exist. Use `dirdeck.doc.extractLayout(path).text` and `dirdeck.hash.digestFile("sha256", path)` / `dirdeck.hash.digest("sha256", text)`.
 2. **DO NOT use `async` / `await` or return Promises** from hooks, and do **not** call `fetch()`, `require()`, `import()`, `eval()`, `setTimeout()`, or shell commands.
 3. **DO NOT trigger side effects inside `renderPreview()`**: never call `http.*`, `storage.set`, `secrets.*`, `clipboard.*`, `workspace.pick*`, `canvas.render`, `pdf.merge`, `image.transform`, or `writeStaged*` in `renderPreview()`. Use `handleAction()` (or `initialAction` from `prepare()`).
 4. **DO NOT mix multiple mutation types in one `handleAction()` return**: return only one of `outputs`, `createFolders`, `renames`, `moves`, `replacements`, `tagUpdates` per action.
@@ -350,4 +355,4 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 python3 scripts/pack_plugin.py ./my-plugin -o ./dist
 ```
 
-**Install in DirDeck Website Edition**: Open **Settings → Advanced Features → Custom Plugins** (`设置 → 高级功能 → 自定义插件`), enable Custom Plugins, and click **Install Local…** (or drag and drop `./my-plugin` / `.ddplugin` / `.zip` onto the list). Re-drop after code edits to refresh consent while keeping saved settings & Keychain secrets.
+**Install in DirDeck Website Edition**: Open **Settings → Advanced Features → Custom Plugins**, enable Custom Plugins, and click **Install Local…** (or drag and drop `./my-plugin` / `.ddplugin` / `.zip` onto the list). Re-drop after code edits to refresh consent while keeping saved settings & Keychain secrets.
