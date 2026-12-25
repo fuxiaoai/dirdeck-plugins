@@ -116,7 +116,7 @@
     if (Object.prototype.hasOwnProperty.call(hashCache, filePath)) {
       return hashCache[filePath];
     }
-    var digest = dirdeck.hash.sha256File(filePath);
+    var digest = dirdeck.hash.digestFile("sha256", filePath);
     hashCache[filePath] = digest;
     return digest;
   }

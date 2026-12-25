@@ -154,3 +154,51 @@ class CatalogTests(unittest.TestCase):
             bad_path.write_bytes(raw)
             with self.assertRaises((PluginValidationError, ValueError)):
                 entry(self.plugin, self.stage, 'now')
+
+    def test_v25_open_platform_manifest_and_offline_test_harness(self):
+        from pack_plugin import init_plugin_scaffold, test_plugin_offline, validate_manifest_dict
+
+        # 2.5 permissions, networkPolicy, contributions.previews, markerFiles, group, acceptsDroppedFiles, 300s timeout
+        manifest = json.loads(self.manifest.read_bytes())
+        manifest['permissions'] = ['files.read', 'files.organize', 'files.modify', 'workspace.pick', 'network', 'secrets']
+        manifest['allowedDomains'] = []
+        manifest['networkPolicy'] = {'allowUserConfiguredEndpoint': True, 'allowUserLoopback': True}
+        manifest['timeoutSeconds'] = 300
+        manifest['settingsSchema'] = {
+            'sections': [{
+                'id': 'ai',
+                'title': 'AI',
+                'fields': [
+                    {'id': 'endpoint', 'kind': 'endpoint', 'label': 'Endpoint', 'allowsLoopback': True},
+                    {'id': 'apiKey', 'kind': 'password', 'label': 'API Key', 'bindSecretKey': 'api_key'},
+                    {'id': 'outDir', 'kind': 'pathPicker', 'label': 'Folder', 'pickerMode': 'directory'},
+                    {'id': 'tags', 'kind': 'chips', 'label': 'Tags'},
+                    {'id': 'testBtn', 'kind': 'button', 'label': 'Test', 'actionId': 'ping'},
+                ],
+            }]
+        }
+        manifest['contributions'] = {
+            'previews': [{'id': 'ofd-preview', 'extensions': ['ofd'], 'priority': 10, 'maxFileMb': 32}]
+        }
+        manifest['commands'][0]['group'] = 'batch-ops'
+        manifest['commands'][0]['acceptsDroppedFiles'] = True
+        manifest['commands'][0]['match']['markerFiles'] = ['package.json']
+        manifest['commands'][0]['match']['markerDirectories'] = ['.git']
+        self.assertEqual(validate_manifest_dict(manifest), [])
+
+        # Forward networkPolicy into catalog entry when present
+        self.manifest.write_text(json.dumps(manifest))
+        cat_entry = entry(self.plugin, self.stage, 'now')
+        self.assertEqual(cat_entry['networkPolicy'], {'allowUserConfiguredEndpoint': True, 'allowUserLoopback': True})
+
+        # Reject preview provider out-of-bounds limits matching PluginManifest.swift
+        bad = json.loads(json.dumps(manifest))
+        bad['contributions']['previews'][0]['maxFileMb'] = 128
+        self.assertTrue(validate_manifest_dict(bad))
+
+        # Scaffold + offline --test harness
+        scaffold = init_plugin_scaffold(self.temp / 'starter-demo', plugin_id='org.example.starter', name='Starter')
+        summary = test_plugin_offline(scaffold)
+        self.assertTrue(summary['ok'])
+        self.assertEqual(summary['pluginId'], 'org.example.starter')
+        self.assertTrue(summary['actionOk'])

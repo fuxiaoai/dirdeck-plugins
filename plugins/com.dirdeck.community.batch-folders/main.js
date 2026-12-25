@@ -344,7 +344,8 @@
       if (file) {
         var ext = String(file.extension || "").toLowerCase();
         if (ext === "xlsx") {
-          initialImportText = dirdeck.files.documentText(file.path);
+          var layout = dirdeck.doc.extractLayout(file.path, { includeBlocks: false });
+          initialImportText = layout && typeof layout.text === "string" ? layout.text : "";
         } else {
           if (file.size > MAX_INPUT_CHARS) throw new Error(t("error.csvTooBig", "CSV file exceeds 128 KB limit."));
           var rows = parseCSVRows(dirdeck.files.readText(file.path));

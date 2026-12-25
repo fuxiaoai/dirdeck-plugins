@@ -14,7 +14,7 @@
     "ja": "ファイル検証 (SHA-256)",
     "ko": "파일 무결성 검증"
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "DirDeck",
   "summary": "Verify downloads against an official SHA-256 checksum, or create and check backup lists.",
   "localizedSummary": {

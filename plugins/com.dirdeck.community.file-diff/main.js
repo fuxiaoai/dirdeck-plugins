@@ -33,7 +33,7 @@
     if (Object.prototype.hasOwnProperty.call(readCache, item.path)) return readCache[item.path];
     var ext = (item.extension || extOf(item.name)).toLowerCase();
     var text = OFFICE_EXT[ext]
-      ? dirdeck.files.documentText(item.path)
+      ? (dirdeck.doc.extractLayout(item.path, { includeBlocks: false }).text || "")
       : dirdeck.files.readText(item.path, MAX_TEXT_BYTES);
     readCache[item.path] = String(text || "");
     return readCache[item.path];

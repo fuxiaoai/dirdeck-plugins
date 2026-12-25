@@ -65,6 +65,8 @@ def entry(folder, output, timestamp):
     result = {k: manifest.get(k, {}) if k.startswith('localized') else manifest[k] for k in
               ('id', 'version', 'name', 'localizedName', 'summary', 'localizedSummary', 'author',
                'category', 'icon', 'permissions', 'allowedDomains')}
+    if manifest.get('networkPolicy'):
+        result['networkPolicy'] = manifest['networkPolicy']
     tags = manifest.get('tags', [])
     require(isinstance(tags, list) and len(tags) <= 12 and all(isinstance(x, str) and len(x) <= 40 for x in tags),
             'Invalid tags')

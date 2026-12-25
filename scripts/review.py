@@ -66,6 +66,14 @@ for plugin in sorted(ids):
         def show(items):
             return ', '.join(sorted(items)) or 'none'
         lines.append(f'- {key} — added {show(new-old)} · removed {show(old-new)} · current {show(new)}')
+    np = after.get('networkPolicy')
+    if isinstance(np, dict) and (np.get('allowUserConfiguredEndpoint') or np.get('allowUserLoopback')):
+        flags = [k for k in ('allowUserConfiguredEndpoint', 'allowUserLoopback') if np.get(k)]
+        lines.append('- networkPolicy — ' + ', '.join(flags))
+    previews = (after.get('contributions') or {}).get('previews')
+    if isinstance(previews, list) and previews:
+        exts = sorted({str(e) for p in previews if isinstance(p, dict) for e in (p.get('extensions') or [])})
+        lines.append(f'- previewProviders — {len(previews)} ({", ".join(exts) or "none"})')
 body = '\n'.join(lines)
 if len(body) > 25000:
     raise SystemExit('Review too large')
