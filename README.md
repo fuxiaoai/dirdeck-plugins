@@ -2,15 +2,20 @@
 
 # DirDeck Plugins
 
-**[DirDeck](https://dirdeck.com) 官方插件开放能力平台、SDK 规范与 Ed25519 签名社区市场**
-
-以独立沙盒 `JavaScriptCore` + 声明式原生 SwiftUI/CoreGraphics 界面编排 macOS 本地文件工作流，内置零拷贝原生工具箱与原子 `⌘Z` 撤销——**零 WebView、零构建工具链、关闭插件零常驻资源占用**。
-
 **简体中文** · [English](README.en.md)
 
-[DirDeck 官网](https://dirdeck.com) · [在线插件市场](https://dirdeck.com/plugins/) · [开放能力文档站](https://dirdeck.com/plugins/docs/) · [AI Agent 接入规范](docs/AGENT_INTEGRATION_SPEC.md) · [TypeScript 类型定义](docs/dirdeck-plugin.d.ts) · [完整中文开发文档](docs/PLUGIN_DEVELOPER_GUIDE_ZH.md) · [贡献与上架指南](CONTRIBUTING.md)
+[DirDeck 官网](https://dirdeck.com) · [插件市场](https://dirdeck.com/plugins/) · [插件文档](https://dirdeck.com/plugins/docs/) · [DirDeck 社区](https://github.com/fuxiaoai/dirdeck-community)
 
 </div>
+
+把照片备份到硬盘后，用「文件夹差异对比」看看有没有漏拷。把 Excel 里的名单粘贴到「批量建文件夹」，就能为每个人建一个文件夹。这里收录了 [8 款 DirDeck 插件的源码](#官方精品插件8)，也提供了自己写插件需要的工具。
+
+> [!NOTE]
+> **DirDeck 2.5 已提交 App Store 审核。** 自定义插件将随 **2.5 官网版**推出。DirDeck 2.4 和 Mac App Store 版均不支持安装插件。
+
+- **使用插件**　先到[插件市场](https://dirdeck.com/plugins/)看看。升级到 2.5 官网版后，打开「设置 → 高级功能 → 自定义插件」，开启后在「发现」里挑选插件，查看所需权限再安装。
+- **开发插件**　从[中文开发指南](docs/PLUGIN_DEVELOPER_GUIDE_ZH.md)、[类型定义](docs/dirdeck-plugin.d.ts)或 [AI 接入规范](docs/AGENT_INTEGRATION_SPEC.md)开始。写好的插件可以留作自用，也可以按[贡献指南](CONTRIBUTING.md)申请上架。
+- **反馈与建议**　请到社区[反馈问题](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=bug_report.yml)或[提出功能建议](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=feature_request.yml)。反馈时请附上插件名称和版本，截图中记得遮住私人文件名、路径和账号。想要一款新插件，也可以[在本仓库提交插件想法](https://github.com/fuxiaoai/dirdeck-plugins/issues/new?template=submit-plugin.yml)。
 
 ---
 
@@ -248,7 +253,7 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 python3 scripts/pack_plugin.py ./my-plugin -o ./dist
 ```
 
-**在 DirDeck 官网版中本地安装**：打开 **设置 → 高级功能 → 自定义插件**，启用后点击 **安装本地插件…**（或直接把本地文件夹、`.ddplugin`、`.zip` 拖入列表）并确认权限。修改代码后重新拖入即可安全更新，原有设置与钥匙串密钥自动保留。
+在 **DirDeck 2.5 官网版**中打开 **设置 → 高级功能 → 自定义插件**，启用后点击 **安装本地插件…**（或直接把本地文件夹、`.ddplugin`、`.zip` 拖入列表）并确认权限。修改代码后重新拖入即可安全更新，原有设置与钥匙串密钥自动保留。
 
 如需将插件公开发布到官方签名市场，请参考 [CONTRIBUTING.md](CONTRIBUTING.md) 向 `main` 提交单个 PR。
 

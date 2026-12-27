@@ -2,10 +2,14 @@
 
 [简体中文](CONTRIBUTING.md) · **English**
 
-[Official Website](https://dirdeck.com) · [Plugin Marketplace](https://dirdeck.com/plugins/) · [SDK Docs](https://dirdeck.com/plugins/docs/) · [AI Agent Spec](docs/AGENT_INTEGRATION_SPEC.md) · [TypeScript Types](docs/dirdeck-plugin.d.ts) · [Developer Guide](docs/PLUGIN_DEVELOPER_GUIDE.md)
+[DirDeck for Mac](https://dirdeck.com/en/) · [Plugin Marketplace](https://dirdeck.com/en/plugins/) · [Plugin Docs](https://dirdeck.com/en/plugins/docs/) · [DirDeck Community](https://github.com/fuxiaoai/dirdeck-community)
+
+For help with an existing plugin, [report a bug](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=bug_report.yml) in the DirDeck community. For new ideas, [suggest a plugin](https://github.com/fuxiaoai/dirdeck-plugins/issues/new?template=submit-plugin.yml) or [request a DirDeck feature](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=feature_request.yml).
+
+[Developer guide](docs/PLUGIN_DEVELOPER_GUIDE.md) · [AI agent specification](docs/AGENT_INTEGRATION_SPEC.md) · [TypeScript definitions](docs/dirdeck-plugin.d.ts)
 
 > [!NOTE]
-> **Building a private or team-internal plugin?** You do **not** need to fork this repository or open a pull request. Only `manifest.json` + `main.js` are required (no `preview.png`, any folder name works), and you can load a local folder, `.ddplugin`, or `.zip` directly via **Settings → Advanced Features → Custom Plugins → Install Local…** (or drag and drop).
+> **Building a private or team-internal plugin?** You do **not** need to fork this repository or open a pull request. Only `manifest.json` + `main.js` are required (no `preview.png`, any folder name works), and you can load a local folder, `.ddplugin`, or `.zip` in DirDeck 2.5 Website Edition via **Settings → Advanced Features → Custom Plugins → Install Local…** (or drag and drop).
 
 ---
 
@@ -13,7 +17,7 @@
 
 - **Python 3.10+** (`scripts/pack_plugin.py` uses Python's standard library only)
 - **Node.js 22+** (for `node --check`, `scripts/check-load.cjs`, and functional tests)
-- **DirDeck Website Edition** (for native loading, interactive review, and `⌘Z` Undo testing)
+- **DirDeck 2.5 Website Edition** (for native loading, interactive review, and `⌘Z` Undo testing)
 
 ---
 
@@ -93,7 +97,7 @@ node --test scripts/tests/plugins.test.cjs
 - Target `main` and modify **only** files inside `plugins/<your-plugin-id>/`.
 - Whenever packaged files change, increment the 3-part SemVer `version` in `manifest.json` (`major.minor.patch`).
 - Fill in the PR description with purpose, permissions, `allowedDomains`/`networkPolicy`, test steps, and edge cases.
-- Once reviewed and merged to `main`, GitHub Actions automatically packs, signs (`Ed25519`), and publishes to https://dirdeck.com/plugins/.
+- Once reviewed and merged to `main`, GitHub Actions automatically packs, signs (`Ed25519`), and publishes to the [marketplace](https://dirdeck.com/en/plugins/).
 
 ---
 

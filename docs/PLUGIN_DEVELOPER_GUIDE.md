@@ -2,7 +2,9 @@
 
 **English** · [简体中文](PLUGIN_DEVELOPER_GUIDE_ZH.md)
 
-[Official Website](https://dirdeck.com) · [Plugin Marketplace](https://dirdeck.com/plugins/) · [AI Agent Spec](AGENT_INTEGRATION_SPEC.md) · [TypeScript Types](dirdeck-plugin.d.ts)
+[DirDeck for Mac](https://dirdeck.com/en/) · [Plugin Marketplace](https://dirdeck.com/en/plugins/) · [Plugin Docs](https://dirdeck.com/en/plugins/docs/) · [DirDeck Community](https://github.com/fuxiaoai/dirdeck-community)
+
+To run a plugin, use **DirDeck 2.5 Website Edition**. See the [AI agent specification](AGENT_INTEGRATION_SPEC.md) and [TypeScript definitions](dirdeck-plugin.d.ts) for the API. [Report issues in the community](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=bug_report.yml).
 
 > Build native macOS file workflows, batch review studios, document/OCR pipelines, and stateless file previewers for **DirDeck** using plain JavaScript (isolated sandboxed `JavaScriptCore`) + declarative JSON UI — **zero WebView, zero bundler, zero runtime overhead when disabled**.
 
@@ -294,4 +296,4 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 python3 scripts/pack_plugin.py ./my-plugin -o ./dist
 ```
 
-To publish to the official signed marketplace (https://dirdeck.com/plugins/), place your plugin under `plugins/<manifest.id>/` with 512×512 `icon.png` and 640×640 fictional `preview.png`, and follow [CONTRIBUTING.en.md](../CONTRIBUTING.en.md) to open one PR targeting `main`.
+To publish to the [official signed marketplace](https://dirdeck.com/en/plugins/), place your plugin under `plugins/<manifest.id>/` with 512×512 `icon.png` and 640×640 fictional `preview.png`, and follow [CONTRIBUTING.en.md](../CONTRIBUTING.en.md) to open one PR targeting `main`.
