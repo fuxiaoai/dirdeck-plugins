@@ -2,10 +2,14 @@
 
 **简体中文** · [English](CONTRIBUTING.en.md)
 
-[DirDeck 官网](https://dirdeck.com) · [在线插件市场](https://dirdeck.com/plugins/) · [开放能力文档站](https://dirdeck.com/plugins/docs/) · [AI Agent 接入规范](docs/AGENT_INTEGRATION_SPEC.md) · [TypeScript 类型定义](docs/dirdeck-plugin.d.ts) · [完整中文开发文档](docs/PLUGIN_DEVELOPER_GUIDE_ZH.md)
+[DirDeck 官网](https://dirdeck.com) · [插件市场](https://dirdeck.com/plugins/) · [插件文档](https://dirdeck.com/plugins/docs/) · [DirDeck 社区](https://github.com/fuxiaoai/dirdeck-community)
+
+使用现有插件遇到问题，请到 DirDeck 社区[反馈问题](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=bug_report.yml)。如果想增加新能力，可以[提交插件想法](https://github.com/fuxiaoai/dirdeck-plugins/issues/new?template=submit-plugin.yml)或[提出 DirDeck 功能建议](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=feature_request.yml)。
+
+[中文开发指南](docs/PLUGIN_DEVELOPER_GUIDE_ZH.md) · [AI 接入规范](docs/AGENT_INTEGRATION_SPEC.md) · [TypeScript 类型定义](docs/dirdeck-plugin.d.ts)
 
 > [!NOTE]
-> **仅个人或团队内部使用的私有插件？** **无需** Fork 本仓库或提交 PR。任意目录下放入 `manifest.json` 与 `main.js`（不需要 `preview.png`），直接在 DirDeck 官网版 **设置 → 高级功能 → 自定义插件 → 安装本地插件…**（或拖入文件夹 / `.ddplugin` / `.zip`）即可运行。
+> **仅个人或团队内部使用的私有插件？** **无需** Fork 本仓库或提交 PR。任意目录下放入 `manifest.json` 与 `main.js`（不需要 `preview.png`），在 DirDeck 2.5 官网版中打开 **设置 → 高级功能 → 自定义插件**，开启后点 **安装本地插件…**，也可以拖入文件夹、`.ddplugin` 或 `.zip`。
 
 ---
 
@@ -13,7 +17,7 @@
 
 - **Python 3.10+**（`scripts/pack_plugin.py` 仅使用标准库，零外部依赖）
 - **Node.js 22+**（用于 `node --check` 语法检查、`scripts/check-load.cjs` 无宿主加载校验与单测）
-- **DirDeck 官网版**（用于本地加载、交互验收与 `⌘Z` 撤销验证）
+- **DirDeck 2.5 官网版**（用于本地加载、交互验收与 `⌘Z` 撤销验证）
 
 ---
 
@@ -92,7 +96,7 @@ node --test scripts/tests/plugins.test.cjs
 - 目标分支为 `main`，且仅修改 `plugins/<你的插件 ID>/` 目录下的文件。
 - 只要打包文件有变动，必须递增 `manifest.json` 中的三段式 SemVer 版本号（`major.minor.patch`）。
 - 在 PR 说明中写清功能用途、权限与网络策略、测试步骤与边界限制。
-- 审校合入 `main` 后，GitHub Actions 会自动打包、使用 Ed25519 签名并发布到 https://dirdeck.com/plugins/。
+- 审校合入 `main` 后，GitHub Actions 会自动打包、使用 Ed25519 签名并发布到[插件市场](https://dirdeck.com/plugins/)。
 
 ---
 

@@ -2,7 +2,9 @@
 
 [English](PLUGIN_DEVELOPER_GUIDE.md) · **简体中文**
 
-[DirDeck 官网](https://dirdeck.com) · [在线插件市场](https://dirdeck.com/plugins/) · [AI Agent 机器规范](AGENT_INTEGRATION_SPEC.md) · [TypeScript 类型定义](dirdeck-plugin.d.ts)
+[DirDeck 官网](https://dirdeck.com) · [插件市场](https://dirdeck.com/plugins/) · [插件文档](https://dirdeck.com/plugins/docs/) · [DirDeck 社区](https://github.com/fuxiaoai/dirdeck-community)
+
+运行插件需要 **DirDeck 2.5 官网版**。开发时可查阅 [AI 接入规范](AGENT_INTEGRATION_SPEC.md)和 [TypeScript 类型定义](dirdeck-plugin.d.ts)。遇到问题请[到社区反馈](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=bug_report.yml)。
 
 > 用纯 JavaScript（独立沙盒 `JavaScriptCore`）+ 声明式 JSON 界面，编排 DirDeck 原生文件解析、离线 Apple Vision OCR、零拷贝 PDF/图像/音视频/归档工具箱、原子可撤销文件变更与自定义文件预览器——**零 WebView、零构建工具链、关闭插件零常驻资源占用**。
 
@@ -335,4 +337,4 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 python3 scripts/pack_plugin.py ./my-plugin -o ./dist
 ```
 
-如需公开上架到官方签名插件市场（https://dirdeck.com/plugins/），请将插件放入 `plugins/<manifest.id>/`，补充无元数据 512×512 `icon.png` 与 640×640 虚构样例 `preview.png`，参照 [CONTRIBUTING.md](../CONTRIBUTING.md) 向 `main` 提交单个 PR；审校合入后 CI 自动 Ed25519 签名发布。
+如需公开上架到[官方签名插件市场](https://dirdeck.com/plugins/)，请将插件放入 `plugins/<manifest.id>/`，补充无元数据 512×512 `icon.png` 与 640×640 虚构样例 `preview.png`，参照 [CONTRIBUTING.md](../CONTRIBUTING.md) 向 `main` 提交单个 PR；审校合入后 CI 自动 Ed25519 签名发布。

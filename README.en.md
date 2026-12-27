@@ -2,15 +2,20 @@
 
 # DirDeck Plugins
 
-**Official Open Capability Platform, SDK Specification, and Ed25519-Signed Marketplace for [DirDeck](https://dirdeck.com)**
-
-Native macOS file workflows powered by an isolated `JavaScriptCore` sandbox, declarative SwiftUI/CoreGraphics interfaces, zero-copy native toolboxes, and atomic `⌘Z` Undo — **zero WebView, zero bundler, zero idle cost when disabled**.
-
 [简体中文](README.md) · **English**
 
-[Official Website](https://dirdeck.com) · [Plugin Marketplace](https://dirdeck.com/plugins/) · [SDK Docs](https://dirdeck.com/plugins/docs/) · [AI Agent Spec](docs/AGENT_INTEGRATION_SPEC.md) · [TypeScript Types](docs/dirdeck-plugin.d.ts) · [Developer Guide](docs/PLUGIN_DEVELOPER_GUIDE.md) · [Contributing](CONTRIBUTING.en.md)
+[DirDeck for Mac](https://dirdeck.com/en/) · [Plugin Marketplace](https://dirdeck.com/en/plugins/) · [Plugin Docs](https://dirdeck.com/en/plugins/docs/) · [DirDeck Community](https://github.com/fuxiaoai/dirdeck-community)
 
 </div>
+
+Use Folder Diff to check a photo backup for missing files, or paste a list of names into Batch Folders to create one folder per person. This repository contains the source for [eight DirDeck plugins](#curated-community-plugins-8) and the tools to build your own.
+
+> [!NOTE]
+> **DirDeck 2.5 is in App Store review.** Custom Plugins will be available in **DirDeck 2.5 Website Edition**. DirDeck 2.4 and the Mac App Store edition do not support plugins.
+
+- **Use a plugin.** Browse the [marketplace](https://dirdeck.com/en/plugins/) now. Once you have 2.5 Website Edition, open **Settings → Advanced Features → Custom Plugins**, turn it on, and choose **Discover**. Review the permissions before installing.
+- **Build a plugin.** Start with the [developer guide](docs/PLUGIN_DEVELOPER_GUIDE.md), [TypeScript definitions](docs/dirdeck-plugin.d.ts), or [AI agent specification](docs/AGENT_INTEGRATION_SPEC.md). Keep your plugin private or follow the [contribution guide](CONTRIBUTING.en.md) to submit it to the marketplace.
+- **Get help.** [Report a bug](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=bug_report.yml) or [request a DirDeck feature](https://github.com/fuxiaoai/dirdeck-community/issues/new?template=feature_request.yml) in the community. Include the plugin name and version, and remove private filenames, paths, and account details from screenshots. For a new plugin idea, [suggest it here](https://github.com/fuxiaoai/dirdeck-plugins/issues/new?template=submit-plugin.yml).
 
 ---
 
@@ -248,7 +253,7 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 python3 scripts/pack_plugin.py ./my-plugin -o ./dist
 ```
 
-**Install in DirDeck Website Edition**: Open **Settings → Advanced Features → Custom Plugins**, turn on Custom Plugins, and click **Install Local…** (or drag and drop your folder, `.ddplugin`, or `.zip` directly onto the list). Re-drop after edits to refresh consent while preserving saved settings and Keychain secrets.
+In **DirDeck 2.5 Website Edition**, open **Settings → Advanced Features → Custom Plugins**, turn on Custom Plugins, and click **Install Local…** (or drag and drop your folder, `.ddplugin`, or `.zip` directly onto the list). Re-drop after edits to refresh consent while preserving saved settings and Keychain secrets.
 
 To share your plugin publicly on the signed marketplace, follow [CONTRIBUTING.en.md](CONTRIBUTING.en.md) and open one pull request targeting `main`.
 
