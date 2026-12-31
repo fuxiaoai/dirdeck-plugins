@@ -1,0 +1,7 @@
+{
+  "title": "Quarantine Command Copier",
+  "subtitle": "Copy the command, then paste and run it in Terminal.",
+  "empty": "No supported files selected",
+  "copy": "Copy command",
+  "copied": "Command copied. Paste it into Terminal to run it."
+}

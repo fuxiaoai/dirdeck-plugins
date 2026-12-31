@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.ivoidcat.remove-quarantine",
+  "name": "Quarantine Command Copier",
+  "localizedName": { "zh-Hans": "解除隔离命令" },
+  "version": "1.0.0",
+  "author": "ivoidcat",
+  "summary": "Generate and copy a macOS quarantine removal command for selected downloads.",
+  "localizedSummary": { "zh-Hans": "为选中的 APP、DMG 等文件生成并复制解除隔离命令。" },
+  "category": "utility",
+  "icon": "lock.open",
+  "iconFile": "icon.png",
+  "previewFile": "preview.png",
+  "entry": "main.js",
+  "permissions": ["clipboard.write"],
+  "allowedDomains": [],
+  "tags": ["quarantine", "dmg", "app", "解除隔离"],
+  "commands": [
+    {
+      "id": "copy-command",
+      "title": "Copy Quarantine Command…",
+      "localizedTitle": { "zh-Hans": "解除隔离：复制命令…" },
+      "icon": "lock.open",
+      "presentation": "studio",
+      "windowSize": { "width": 740, "height": 460 },
+      "match": {
+        "target": "any",
+        "extensions": ["app", "dmg", "pkg", "zip", "7z", "rar", "tar", "gz", "tgz", "command", "sh"],
+        "minSelection": 1,
+        "maxSelection": 200
+      }
+    }
+  ]
+}
