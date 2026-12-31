@@ -158,6 +158,8 @@ my-plugin/                       # Local install: any folder name. Marketplace P
    - Can dynamically update the UI in place (`keepOpen: true` + `updatedPreview`, `updatedSchema`, `updatedActions`, `updatedStatusBadges`, `updatedFooterSummary`, `patchValues`) OR commit one atomic mutation (`outputs` / `createFolders` / `renames` / `moves` / `replacements` / `tagUpdates`).
 4. **`previewOpen(ctx) -> { pageCount, title? }`** & **`previewRender(ctx) -> { stagedImagePath?, canvas?, widthPx?, heightPx? }`**: stateless hooks for `contributions.previews` (10s open / 15s render timeout; `previewRender` returns either a `stagedImagePath` or a `PluginCanvasSpec` under `canvas`).
 
+The 2.6 SDK preview adds an optional `isSymbolicLink` flag to each command item in `ctx.items` and the preview provider’s `ctx.file`. The offline test harness includes it, but DirDeck 2.5 omits it. If an action requires a non-link, stop when `item.isSymbolicLink !== false`. The flag describes the selected entry at capture time only. It grants no access and cannot rule out links in parent directories or changes before execution.
+
 ### 4.2 All 16 Form Field Kinds & 9 Preview Kinds
 
 - **16 Form Fields**: `segmented`, `select`, `slider`, `toggle`, `text`, `multiline`, `number`, `colorSwatch`, `colorPicker`, `stepper`, `note`, `button` (`actionId`, `systemImage`), `password` (`bindSecretKey` -> macOS Keychain), `chips` (`string[]` tag/token editor), `pathPicker` (`pickerMode: "directory"|"file"|"files"`, `allowedExtensions`), `endpoint` (`allowsLoopback`). Every field supports `visibleWhen: { field, equals?, notEquals?, inValues? }`.

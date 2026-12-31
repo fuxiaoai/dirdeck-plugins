@@ -196,6 +196,8 @@ python3 scripts/pack_plugin.py --test ./my-plugin --fixture ./fixtures
 | `previewOpen(ctx)` | 预览匹配后缀文件时（10 秒超时） | 接收 `{ providerId, locale, file }`，返回 `{ pageCount, title? }`（`pageCount` 需在 `1...1000`）。 |
 | `previewRender(ctx)` | 渲染指定页时（15 秒超时） | 接收 `{ providerId, locale, file, pageIndex, targetWidth, targetHeight }`，返回 `{ stagedImagePath?, canvas?, widthPx?, heightPx? }`（二选一返回暂存图或原生 Canvas 描述）。 |
 
+2.6 SDK 预览版为命令的 `ctx.items` 中每一项和预览器的 `ctx.file` 增加可选字段 `isSymbolicLink`。离线测试会提供此字段，DirDeck 2.5 中缺失时表示未知。操作要求排除符号链接时，遇到 `item.isSymbolicLink !== false` 请停止操作。该字段只描述采集时的文件条目，不授予访问权限，也不能排除父目录中的链接或执行前发生的变化。
+
 ---
 
 ## 6. 声明式原生交互界面（16 类控件 · 9 类预览组件）

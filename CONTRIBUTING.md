@@ -68,7 +68,7 @@ python3 scripts/pack_plugin.py --init plugins/org.example.my-tool \
 
 1. **`icon.png`**（`"iconFile": "icon.png"`）：正方形静态 8 位 RGB/RGBA PNG，**128–1024 px**（推荐 **512×512**），≤ 512 KiB，非交错编码，清除全部元数据块（仅保留 `IHDR`、可选 `sRGB`、`IDAT`、`IEND`）。会打入 `.ddplugin`。
 2. **`preview.png`**（`"previewFile": "preview.png"`）：与 `icon.png` 区分，正方形静态 8 位 RGB/RGBA PNG，**320–1024 px**（推荐 **640×640**），≤ 512 KiB，无元数据，必须全部使用**虚构文件名与样例数据**。随目录单独发布，不打入 `.ddplugin`。
-3. **`menu-icon.svg`**（`"menuIconFile": "menu-icon.svg"`，可选单命令 `"iconFile"`）：单色静态矢量 SVG，UTF-8，≤ 32 KiB，合法 4 数值 `viewBox`，仅允许几何元素（`svg`、`g`、`path`、`rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon`），禁止脚本、`url(`、外链与事件属性。
+3. **菜单图标可选。** 使用系统图标时可以省略 SVG。随包提交的每个 SVG 都要通过 `menuIconFile` 或对应命令的 `iconFile` 声明。仅支持单色静态 SVG，UTF-8，≤ 32 KiB，合法 4 数值 `viewBox`，仅允许几何元素（`svg`、`g`、`path`、`rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon`），禁止脚本、`url(`、外链与事件属性。
 
 ### 第四步：本地校验、离线测试与真机验收
 
