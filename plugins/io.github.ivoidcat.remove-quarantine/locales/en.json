@@ -1,7 +1,15 @@
 {
   "title": "Quarantine Command Copier",
-  "subtitle": "Copy the command, then paste and run it in Terminal.",
-  "empty": "No supported files selected",
+  "warning": "Removing quarantine does not prove a file is safe. Changes made in Terminal cannot be undone in DirDeck.",
+  "path": "Selected path",
+  "command": "Command to copy",
+  "recursive": "This command also removes quarantine recursively from files inside the app bundle.",
+  "singleFile": "This command affects only the selected file. It does not change files inside a disk image.",
+  "blocked": "Copy unavailable",
+  "single": "Select exactly one app, disk image or installer.",
+  "unreadable": "The path contains control or invisible directional characters and cannot be reviewed reliably.",
+  "type": "Only APP, DMG and PKG are supported.",
+  "unverified": "The host could not confirm the selected path. It may be a symbolic link or inaccessible; copying is disabled.",
   "copy": "Copy command",
-  "copied": "Command copied. Paste it into Terminal to run it."
+  "copied": "Command copied. Review it before running it in Terminal."
 }

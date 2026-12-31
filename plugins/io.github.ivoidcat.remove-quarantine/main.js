@@ -1,38 +1,52 @@
 globalThis.dirdeckPlugin = {
   prepare(ctx) {
-    const command = removalCommand(ctx.items);
+    const result = inspect(ctx.items);
     return {
       mode: "studio",
-      title: tr("title", "Quarantine Command Copier"),
-      subtitle: tr("subtitle", "Copy the command, then paste and run it in Terminal."),
-      preview: command
-        ? { kind: "textPreview", language: "shell", text: command, copyable: false }
-        : { kind: "banner", tone: "warning", title: tr("empty", "No supported files selected") },
-      actions: command
-        ? [{ id: "copy", title: tr("copy", "Copy command"), systemImage: "doc.on.doc", role: "primary", closesOnSuccess: true }]
+      title: tr("title"),
+      subtitle: tr("warning"),
+      preview: result.command
+        ? { kind: "textPreview", language: "shell", text: tr("path") + "\n" + result.path + "\n\n" + tr("command") + "\n" + result.command + "\n\n" + result.notice, copyable: false }
+        : { kind: "banner", tone: "warning", title: tr("blocked"), message: result.reason },
+      actions: result.command
+        ? [{ id: "copy", title: tr("copy"), systemImage: "doc.on.doc", role: "primary", closesOnSuccess: true }]
         : []
     };
   },
 
   handleAction(ctx) {
-    const command = removalCommand(ctx.items);
-    if (ctx.actionId !== "copy" || !command) {
-      return { ok: false, message: tr("empty", "No supported files selected"), keepOpen: true };
-    }
-    return { ok: true, copiedText: command, message: tr("copied", "Command copied. Paste it into Terminal to run it.") };
+    if (ctx.actionId !== "copy") return { ok: false, keepOpen: true };
+    const result = inspect(ctx.items);
+    if (!result.command) return { ok: false, message: result.reason, keepOpen: true };
+    return { ok: true, copiedText: result.command, message: tr("copied") };
   }
 };
 
-function tr(key, fallback) {
-  return dirdeck.t(key, fallback);
+function tr(key) {
+  return dirdeck.t(key, key);
 }
 
-function removalCommand(items) {
-  const extensions = ["app", "dmg", "pkg", "zip", "7z", "rar", "tar", "gz", "tgz", "command", "sh"];
-  const paths = items.filter(item => {
-    const extension = item.extension.toLowerCase();
-    return item.path.startsWith("/") && !/[\x00-\x1f\x7f]/.test(item.path) &&
-      extensions.includes(extension) && (!item.isDirectory || extension === "app");
-  }).map(item => "'" + item.path.replace(/'/g, "'\\''") + "'");
-  return paths.length ? "/usr/bin/xattr -dr com.apple.quarantine " + paths.join(" ") : "";
+function inspect(items) {
+  if (items.length !== 1) return { reason: tr("single") };
+  const item = items[0];
+  const path = item.path;
+  // Control and directional characters make a path difficult to review visually.
+  if (!path.startsWith("/") || /[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/.test(path)) {
+    return { reason: tr("unreadable") };
+  }
+  const extension = path.split(".").pop().toLowerCase();
+  if (!["app", "dmg", "pkg"].includes(extension)) return { reason: tr("type") };
+  // The host validates paths for files.stat. Reject errors and changed paths.
+  let stat;
+  try {
+    stat = dirdeck.files.stat(path);
+  } catch (_) {
+    return { reason: tr("unverified") };
+  }
+  if (!stat || stat.path !== path || (stat.isDirectory && extension !== "app")) {
+    return { reason: tr("unverified") };
+  }
+  const quoted = "'" + path.replace(/'/g, "'\\''") + "'";
+  const command = "/usr/bin/xattr " + (extension === "app" ? "-drs" : "-ds") + " com.apple.quarantine " + quoted;
+  return { path, command, notice: tr(extension === "app" ? "recursive" : "singleFile") };
 }
