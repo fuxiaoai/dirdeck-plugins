@@ -12,6 +12,11 @@ from sign_catalog import canonical
 from artwork import read_png
 
 RESERVED = {'com.dirdeck.plugin.screenshot-beautifier', 'com.dirdeck.plugin.ai-context-pack'}
+# Only the original collection promises a shared menu icon. New plugins may use SF Symbols.
+CURATED_PLUGIN_IDS = {'com.dirdeck.community.' + slug for slug in (
+    'batch-folders', 'file-diff', 'folder-diff', 'folder-tree', 'hash-list',
+    'image-compare', 'image-inventory', 'search-inside-files',
+)}
 SOURCE = 'https://github.com/fuxiaoai/dirdeck-plugins/tree/main/plugins/'
 FORBIDDEN = re.compile(r'\b(?:eval|Function|require|import|fetch|XMLHttpRequest|WebSocket)\s*\(|\b(?:process|Deno|Bun)\s*\.')
 
@@ -47,6 +52,11 @@ def entry(folder, output, timestamp):
     manifest = json.loads((folder / 'manifest.json').read_bytes())
     require(manifest.get('entry') == 'main.js', 'Entry must be main.js')
     require(len(manifest['name']) <= 80 and len(manifest['summary']) <= 240, 'Shorten name or summary')
+    if report.plugin_id in CURATED_PLUGIN_IDS:
+        require(manifest.get('menuIconFile') == 'menu-icon.svg', f'{folder.name} must declare menu-icon.svg')
+    # The packager validates every declared SVG. Do not ship unreferenced files outside that check.
+    declared_svg = {command.get('iconFile') for command in manifest.get('commands', [])}
+    declared_svg.add(manifest.get('menuIconFile'))
     for path in folder.rglob('*'):
         require(not path.is_symlink(), 'Symlink denied')
         if not path.is_file():
@@ -56,6 +66,8 @@ def entry(folder, output, timestamp):
             continue
         require(re.fullmatch(r'manifest\.json|main\.js|locales/[a-zA-Z0-9-]+\.json|(?:icon|preview)\.png|menu-icon\.svg|icons/[a-zA-Z0-9._-]+\.svg', name),
                 'Package contains an unsupported file')
+        if name.endswith('.svg'):
+            require(name in declared_svg, f'Declare {name} in menuIconFile or a command iconFile')
     js = (folder / 'main.js').read_text(encoding='utf-8')
     require(len(js.encode()) <= 1024 * 1024 and not FORBIDDEN.search(js), 'Unsupported script API or size')
     subprocess.run(['node', '--check', '-'], input=js.encode(), timeout=8, check=True)

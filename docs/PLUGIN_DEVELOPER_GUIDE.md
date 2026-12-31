@@ -192,6 +192,8 @@ Assign `globalThis.dirdeckPlugin = { ... }`. **Every hook must return synchronou
 | `previewOpen(ctx)` | Quick preview open (10 s) | Receives `{ providerId, locale, file }`, returns `{ pageCount, title? }` (`1...1000`). |
 | `previewRender(ctx)` | Page render (15 s) | Receives `{ providerId, locale, file, pageIndex, targetWidth, targetHeight }`, returns `{ stagedImagePath?, canvas?, widthPx?, heightPx? }`. |
 
+The 2.6 SDK preview adds an optional `isSymbolicLink` flag to each command item in `ctx.items` and the preview provider’s `ctx.file`. The offline test harness includes it, but DirDeck 2.5 omits it. If an action requires a non-link, stop when `item.isSymbolicLink !== false`. The flag describes the selected entry at capture time only. It grants no access and cannot rule out links in parent directories or changes before execution.
+
 ---
 
 ## 6. Declarative Native UI (16 Field Kinds · 9 Preview Widgets)

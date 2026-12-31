@@ -1153,20 +1153,30 @@ def test_plugin_offline(
     items: list[dict[str, Any]] = []
     file_texts: dict[str, str] = {}
     file_hashes: dict[str, dict[str, str]] = {}
+    if fixture_dir is not None and fixture_dir.is_symlink():
+        raise ValueError("Fixture directory cannot be a symbolic link")
     if fixture_dir is not None and fixture_dir.is_dir():
         for fpath in sorted(fixture_dir.rglob("*")):
-            if fpath.is_file() and not fpath.name.startswith("."):
-                raw = fpath.read_bytes()
-                pstr = str(fpath.resolve())
-                ext = fpath.suffix.lstrip(".").lower()
-                items.append({
-                    "path": pstr,
-                    "name": fpath.name,
-                    "stem": fpath.stem,
-                    "extension": ext,
-                    "isDirectory": False,
-                    "size": len(raw),
-                })
+            if fpath.name.startswith("."):
+                continue
+            info = fpath.lstat()
+            is_link = stat.S_ISLNK(info.st_mode)
+            if not is_link and not stat.S_ISREG(info.st_mode):
+                continue
+            # Preserve the selected path, including a broken link, without exposing its target.
+            pstr = str(fpath.absolute())
+            items.append({
+                "path": pstr,
+                "name": fpath.name,
+                "stem": fpath.stem,
+                "extension": fpath.suffix.lstrip(".").lower(),
+                "isDirectory": False,
+                "isSymbolicLink": is_link,
+                "size": 0 if is_link else info.st_size,
+            })
+            if not is_link:
+                with os.fdopen(os.open(fpath, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                    raw = stream.read()
                 try:
                     file_texts[pstr] = raw.decode("utf-8")
                 except UnicodeDecodeError:
@@ -1187,6 +1197,7 @@ def test_plugin_offline(
             "stem": "sample",
             "extension": "txt",
             "isDirectory": False,
+            "isSymbolicLink": False,
             "size": len(sample_raw),
         })
         file_texts[sample] = "Hello DirDeck"
@@ -1237,7 +1248,11 @@ globalThis.dirdeck = {{
     }},
     readText: function (p) {{ return _fileTexts[p] || ""; }},
     readBytesBase64: function () {{ return ""; }},
-    listDirectory: function () {{ return _items.map(function (x) {{ return Object.assign({{ relativePath: x.name }}, x); }}); }},
+    listDirectory: function () {{
+      return _items.filter(function (x) {{ return !x.isSymbolicLink; }}).map(function (x) {{
+        return {{ path: x.path, relativePath: x.name, name: x.name, stem: x.stem, extension: x.extension, isDirectory: x.isDirectory, size: x.size }};
+      }});
+    }},
     writeStagedText: function (rel, txt) {{ _staged[rel] = txt; return {{ stagedPath: "/mock/staged/" + rel, byteSize: txt.length }}; }},
     writeStagedBytesBase64: function (rel, b64) {{ _staged[rel] = b64; return {{ stagedPath: "/mock/staged/" + rel, byteSize: b64.length }}; }},
     copyToStaged: function (p, rel) {{ return {{ stagedPath: "/mock/staged/" + rel, byteSize: 16 }}; }},
