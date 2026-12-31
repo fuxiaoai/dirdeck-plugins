@@ -69,7 +69,7 @@ Or paste the one-sentence Agent prompt from [`README.en.md`](README.en.md#build-
 
 1. **`icon.png`** (`"iconFile": "icon.png"`): square static 8-bit RGB/RGBA PNG, **128–1024 px** (recommend **512×512**), `<= 512 KiB`, non-interlaced, zero metadata chunks (`IHDR`, optional `sRGB`, `IDAT`, `IEND`). Bundled inside `.ddplugin`.
 2. **`preview.png`** (`"previewFile": "preview.png"`): distinct from `icon.png`, square static 8-bit RGB/RGBA PNG, **320–1024 px** (recommend **640×640**), `<= 512 KiB`, zero metadata, using **100% fictional filenames and sample data**. Published alongside the catalog, not bundled inside `.ddplugin`.
-3. **`menu-icon.svg`** (`"menuIconFile": "menu-icon.svg"`, optional per-command `"iconFile"`): static monochrome vector SVG, UTF-8, `<= 32 KiB`, 4-number `viewBox`, allowed geometric elements only (`svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`), zero scripts, `url(`, external references, or event handlers.
+3. **Menu icons are optional.** You can omit SVG files when using system icons. Declare each bundled SVG in `menuIconFile` or the relevant command’s `iconFile`. Only static monochrome SVGs are supported, UTF-8, `<= 32 KiB`, 4-number `viewBox`, allowed geometric elements only (`svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`), zero scripts, `url(`, external references, or event handlers.
 
 ### Step 4 — Validate, Offline-Test & Verify in DirDeck
 

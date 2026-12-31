@@ -440,6 +440,8 @@ export interface PluginFileItem {
   stem: string;
   extension: string;
   isDirectory: boolean;
+  /** 2.6 SDK selection snapshot. Missing on 2.5 (unknown). Grants no access or path safety guarantee. */
+  isSymbolicLink?: boolean;
   size: number;
 }
 
