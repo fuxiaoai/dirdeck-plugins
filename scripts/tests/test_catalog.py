@@ -11,8 +11,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from build_catalog import build, entry, check_change
-from pack_plugin import PluginValidationError, validate_ddplugin_archive
+from build_catalog import CURATED_PLUGIN_IDS, build, entry, check_change
+from pack_plugin import PluginValidationError, init_plugin_scaffold, validate_ddplugin_archive
 from sign_catalog import sign, verify
 
 
@@ -37,10 +37,17 @@ class CatalogTests(unittest.TestCase):
         corrupt['payload'] = 'e30='
         with self.assertRaises(InvalidSignature):
             verify(json.dumps(corrupt).encode(), key.public_key())
+        retired = {r['id'] for r in payload['revoked'] if not r.get('minSafeVersion')}
+        self.assertLessEqual(CURATED_PLUGIN_IDS, {p['id'] for p in payload['plugins']} | retired)
         for item in payload['plugins']:
             contents = (self.stage / item['packagePath']).read_bytes()
             self.assertEqual(item['packageSize'], len(contents))
             self.assertEqual(item['packageSHA256'], hashlib.sha256(contents).hexdigest())
+            if item['id'] in CURATED_PLUGIN_IDS:
+                icon = ROOT / 'plugins' / item['id'] / 'menu-icon.svg'
+                with zipfile.ZipFile(self.stage / item['packagePath']) as z:
+                    self.assertEqual(json.loads(z.read('manifest.json'))['menuIconFile'], icon.name)
+                    self.assertEqual(z.read(icon.name), icon.read_bytes())
 
     def test_unsafe_manifest_and_reserved_id(self):
         original = json.loads(self.manifest.read_bytes())
@@ -117,25 +124,58 @@ class CatalogTests(unittest.TestCase):
         major = int(before['version'].split('.')[0])
         check_change(before, before | dict(version=f'{major + 1}.0.0', packageSHA256='0' * 64))
 
-    def test_menu_svg_icon_validation_and_packaging(self):
-        from artwork import validate_svg
+    def test_add_plugin_without_menu_icon(self):
+        root = self.temp / 'candidate'
+        shutil.copytree(ROOT / 'registry', root / 'registry')
+        shutil.copytree(ROOT / 'plugins', root / 'plugins', symlinks=True)
+        plugin_id = 'org.example.' + self.temp.name
+        init_plugin_scaffold(root / 'plugins' / plugin_id, plugin_id=plugin_id)
+        payload = build(root, self.stage, 1, 'now', baseline=ROOT)
+        added = next(item for item in payload['plugins'] if item['id'] == plugin_id)
+        with zipfile.ZipFile(self.stage / added['packagePath']) as z:
+            self.assertNotIn('menu-icon.svg', z.namelist())
+            self.assertNotIn('menuIconFile', json.loads(z.read('manifest.json')))
 
-        # All curated plugins ship a valid menu-icon.svg and pack it into .ddplugin
-        plugins_root = ROOT / 'plugins'
-        plugin_dirs = sorted(p for p in plugins_root.iterdir() if p.is_dir() and not p.name.startswith('.'))
-        self.assertEqual(len(plugin_dirs), 8)
-        for pdir in plugin_dirs:
-            svg_path = pdir / 'menu-icon.svg'
-            self.assertTrue(svg_path.is_file(), f'Missing menu-icon.svg in {pdir.name}')
-            validate_svg(svg_path.read_bytes())
-            manifest = json.loads((pdir / 'manifest.json').read_bytes())
-            self.assertEqual(manifest.get('menuIconFile'), 'menu-icon.svg')
+    def test_curated_menu_icon_cannot_disappear(self):
+        manifest = json.loads(self.manifest.read_bytes())
+        del manifest['menuIconFile']
+        self.manifest.write_text(json.dumps(manifest))
+        (self.plugin / 'menu-icon.svg').unlink()
+        with self.assertRaisesRegex(ValueError, 'must declare menu-icon.svg'):
+            entry(self.plugin, self.stage, 'now')
 
-        # Packed archive includes menu-icon.svg
-        packed = entry(self.plugin, self.stage, 'now')
+    def test_community_svg_declarations(self):
+        plugin = init_plugin_scaffold(self.temp / 'org.example.icons', plugin_id='org.example.icons')
+        manifest_path = plugin / 'manifest.json'
+        manifest = json.loads(manifest_path.read_bytes())
+        menu = plugin / 'menu-icon.svg'
+        valid_svg = (self.plugin / menu.name).read_bytes()
+        menu.write_bytes(valid_svg)
+        with self.assertRaisesRegex(ValueError, 'Declare menu-icon.svg'):
+            entry(plugin, self.stage, 'now')
+        menu.unlink()
+        icon = plugin / 'icons' / 'inspect.svg'
+        icon.parent.mkdir()
+        icon.write_bytes(valid_svg)
+        with self.assertRaisesRegex(ValueError, 'Declare icons/inspect.svg'):
+            entry(plugin, self.stage, 'now')
+        manifest['commands'][0]['iconFile'] = 'icons/inspect.svg'
+        manifest_path.write_text(json.dumps(manifest))
+        packed = entry(plugin, self.stage, 'now')
         with zipfile.ZipFile(self.stage / packed['packagePath']) as z:
-            self.assertIn('menu-icon.svg', z.namelist())
+            self.assertEqual(z.read('icons/inspect.svg'), icon.read_bytes())
+            self.assertNotIn('menu-icon.svg', z.namelist())
+        icon.write_bytes(b'<svg/>')
+        with self.assertRaisesRegex(PluginValidationError, 'icons/inspect.svg'):
+            entry(plugin, self.stage, 'now')
+        icon.write_bytes(valid_svg)
+        manifest['menuIconFile'] = 'menu-icon.svg'
+        manifest_path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(PluginValidationError, 'menuIconFile.*not found'):
+            entry(plugin, self.stage, 'now')
 
+    def test_menu_svg_icon_validation(self):
+        from artwork import validate_svg
         # Reject unsafe SVG payloads
         bad_svgs = [
             b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><circle cx="10" cy="10" r="5"/></svg>',
@@ -156,7 +196,7 @@ class CatalogTests(unittest.TestCase):
                 entry(self.plugin, self.stage, 'now')
 
     def test_v25_open_platform_manifest_and_offline_test_harness(self):
-        from pack_plugin import init_plugin_scaffold, test_plugin_offline, validate_manifest_dict
+        from pack_plugin import test_plugin_offline, validate_manifest_dict
 
         # 2.5 permissions, networkPolicy, contributions.previews, markerFiles, group, acceptsDroppedFiles, 300s timeout
         manifest = json.loads(self.manifest.read_bytes())
