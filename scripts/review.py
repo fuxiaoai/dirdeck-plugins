@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+from review_target import find_pull_request, matches_run
 
 repo = os.environ['GITHUB_REPOSITORY']
 event = json.load(open(os.environ['GITHUB_EVENT_PATH']))
@@ -38,13 +39,9 @@ def values(m, key):
     return set(data)
 
 
-matches = [p for p in api(f'commits/{sha}/pulls') if p['state'] == 'open' and p['head']['sha'] == sha
-           and p['base']['repo']['full_name'] == repo and p['base']['ref'] == 'main']
-if len(matches) != 1:
-    raise SystemExit('Expected a single current pull request')
-number = int(matches[0]['number'])
+number = find_pull_request(api, repo, run)
 pr = api(f'pulls/{number}')
-if pr['head']['sha'] != sha:
+if not matches_run(pr, repo, run):
     raise SystemExit('Contribution changed during review')
 files = api(f'pulls/{number}/files?per_page=100')
 if len(files) != pr['changed_files']:
