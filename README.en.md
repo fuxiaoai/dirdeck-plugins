@@ -4,14 +4,14 @@
 
 [简体中文](README.md) · **English**
 
-[DirDeck for Mac](https://dirdeck.com/en/) · [Plugin Marketplace](https://dirdeck.com/en/plugins/) · [Plugin Docs](https://dirdeck.com/en/plugins/docs/) · [DirDeck Community](https://github.com/fuxiaoai/dirdeck-community)
+[DirDeck for Mac](https://dirdeck.com/en/) · [Comparisons](https://dirdeck.com/en/compare/) · [Website Edition](https://dirdeck.com/en/direct/) · [Plugin Marketplace](https://dirdeck.com/en/plugins/) · [Plugin Docs](https://dirdeck.com/en/plugins/docs/) · [DirDeck Community](https://github.com/fuxiaoai/dirdeck-community)
 
 </div>
 
 Use Folder Diff to check a photo backup for missing files, or paste a list of names into Batch Folders to create one folder per person. This repository contains the source for [eight DirDeck plugins](#curated-community-plugins-8) and the tools to build your own.
 
 > [!NOTE]
-> **DirDeck 2.5 is in App Store review.** Custom Plugins will be available in **DirDeck 2.5 Website Edition**. DirDeck 2.4 and the Mac App Store edition do not support plugins.
+> **DirDeck 2.5 Website Edition is now available** ([download & activation guide](https://dirdeck.com/en/direct/)); App Store 2.5 is in review. Custom Plugins require **DirDeck 2.5 Website Edition**. DirDeck 2.4 and the Mac App Store edition do not support plugins.
 
 - **Use a plugin.** Browse the [marketplace](https://dirdeck.com/en/plugins/) now. Once you have 2.5 Website Edition, open **Settings → Advanced Features → Custom Plugins**, turn it on, and choose **Discover**. Review the permissions before installing.
 - **Build a plugin.** Start with the [developer guide](docs/PLUGIN_DEVELOPER_GUIDE.md), [TypeScript definitions](docs/dirdeck-plugin.d.ts), or [AI agent specification](docs/AGENT_INTEGRATION_SPEC.md). Keep your plugin private or follow the [contribution guide](CONTRIBUTING.en.md) to submit it to the marketplace.

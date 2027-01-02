@@ -4,14 +4,14 @@
 
 **简体中文** · [English](README.en.md)
 
-[DirDeck 官网](https://dirdeck.com) · [插件市场](https://dirdeck.com/plugins/) · [插件文档](https://dirdeck.com/plugins/docs/) · [DirDeck 社区](https://github.com/fuxiaoai/dirdeck-community)
+[DirDeck 官网](https://dirdeck.com) · [产品对比](https://dirdeck.com/compare/) · [官网版下载](https://dirdeck.com/direct/) · [插件市场](https://dirdeck.com/plugins/) · [插件文档](https://dirdeck.com/plugins/docs/) · [DirDeck 社区](https://github.com/fuxiaoai/dirdeck-community)
 
 </div>
 
 把照片备份到硬盘后，用「文件夹差异对比」看看有没有漏拷。把 Excel 里的名单粘贴到「批量建文件夹」，就能为每个人建一个文件夹。这里收录了 [8 款 DirDeck 插件的源码](#官方精品插件8)，也提供了自己写插件需要的工具。
 
 > [!NOTE]
-> **DirDeck 2.5 已提交 App Store 审核。** 自定义插件将随 **2.5 官网版**推出。DirDeck 2.4 和 Mac App Store 版均不支持安装插件。
+> **DirDeck 2.5 官网版现已发布**（[下载与激活指南](https://dirdeck.com/direct/)），App Store 版 2.5 审核中。自定义插件仅限 **2.5 官网版**；DirDeck 2.4 与 Mac App Store 版均不支持安装插件。
 
 - **使用插件**　先到[插件市场](https://dirdeck.com/plugins/)看看。升级到 2.5 官网版后，打开「设置 → 高级功能 → 自定义插件」，开启后在「发现」里挑选插件，查看所需权限再安装。
 - **开发插件**　从[中文开发指南](docs/PLUGIN_DEVELOPER_GUIDE_ZH.md)、[类型定义](docs/dirdeck-plugin.d.ts)或 [AI 接入规范](docs/AGENT_INTEGRATION_SPEC.md)开始。写好的插件可以留作自用，也可以按[贡献指南](CONTRIBUTING.md)申请上架。
